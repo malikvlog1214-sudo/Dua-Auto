@@ -1,95 +1,152 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dua Autos - Admin Login</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dua Autos - Admin Login</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .auth-error {
+      margin-top: 10px;
+      color: #b91c1c;
+      font-size: 13px;
+      min-height: 18px;
+    }
+    .password-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .password-row input {
+      flex: 1;
+    }
+    .toggle-btn {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      color: #0f172a;
+      cursor: pointer;
+      font-size: 13px;
+    }
+  </style>
 </head>
 <body>
+  <div class="login-wrapper">
+    <div class="brand-panel">
+      <h1>DUA <span>AUTOS</span></h1>
+      <p>Showroom Stock, Honda/Heavy Bikes &amp; Installment System</p>
 
-    <div class="login-wrapper">
-        <div class="brand-side">
-            <div class="brand-header">
-                <h1>DUA <span>AUTOS</span></h1>
-                <p>Showroom Stock, Honda/Heavy Bikes &amp; Installment System</p>
-            </div>
-
-            <div class="showcase-cards">
-                <div class="mini-card">
-                    <div class="icon">BK</div>
-                    <div>
-                        <h4>Honda &amp; Heavy Bikes</h4>
-                        <p>Engine No, Chassis No, Color &amp; Model Tracking</p>
-                    </div>
-                </div>
-
-                <div class="mini-card">
-                    <div class="icon">EL</div>
-                    <div>
-                        <h4>Electronics &amp; Home Appliances</h4>
-                        <p>AC, Fridge, LED, Washing Machine, Solar &amp; More</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="brand-footer">
-                Contact: 0325-0000000 | Raiwind Showroom Portal
-            </div>
+      <div class="feature-card">
+        <div class="badge">BK</div>
+        <div>
+          <strong>Honda &amp; Heavy Bikes</strong>
+          <div>Engine No, Chassis No, Color &amp; Model Tracking</div>
         </div>
+      </div>
 
-        <div class="form-side">
-            <h2>Welcome Back</h2>
-            <p class="subtitle">Dua Autos dashboard mein login karein</p>
-
-            <form id="loginForm">
-                <div class="input-group">
-                    <label for="username">Username</label>
-                    <input type="text" id="username" placeholder="Enter username" required>
-                </div>
-
-                <div class="input-group">
-                    <label for="password">Password</label>
-                    <div class="password-wrap">
-                        <input type="password" id="password" placeholder="Enter password" required>
-                        <button type="button" class="toggle-pass" id="togglePassBtn">Show</button>
-                    </div>
-                </div>
-
-                <button type="submit" class="btn-login">Sign In to Dashboard</button>
-                <p class="error-msg" id="errorMsg">Wrong username ya password! Dobara try karein.</p>
-            </form>
+      <div class="feature-card">
+        <div class="badge">EL</div>
+        <div>
+          <strong>Electronics &amp; Home Appliances</strong>
+          <div>AC, Fridge, LED, Washing Machine, Solar &amp; More</div>
         </div>
+      </div>
+
+      <div class="brand-footer">
+        Contact: 0325-0000000 | Raiwind Showroom Portal
+      </div>
     </div>
 
-    <script>
-        (function() {
-            document.getElementById('togglePassBtn').addEventListener('click', function() {
-                var input = document.getElementById('password');
-                if (input.type === 'password') {
-                    input.type = 'text';
-                    this.textContent = 'Hide';
-                } else {
-                    input.type = 'password';
-                    this.textContent = 'Show';
-                }
-            });
+    <div class="form-panel">
+      <h2>Welcome Back</h2>
+      <p class="subtitle">Dua Autos dashboard mein login karein</p>
 
-            document.getElementById('loginForm').addEventListener('submit', function(e) {
-                e.preventDefault();
-                var user = document.getElementById('username').value.trim();
-                var pass = document.getElementById('password').value.trim();
-                var errorMsg = document.getElementById('errorMsg');
+      <form id="loginForm" action="javascript:void(0);" novalidate>
+        <div class="field-group">
+          <label for="username">Username</label>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            placeholder="Enter username"
+            autocomplete="username"
+            required
+          />
+        </div>
 
-                if (user === 'duaauto' && pass === 'Dua@1214') {
-                    localStorage.setItem('duaAutosLoggedIn', 'true');
-                    window.location.href = 'index.html';
-                } else {
-                    errorMsg.style.display = 'block';
-                }
-            });
-        })();
-    </script>
+        <div class="field-group">
+          <label for="password">Password</label>
+          <div class="password-row">
+            <input
+              id="password"
+              name="password"
+              type="password"
+              placeholder="Enter password"
+              autocomplete="current-password"
+              required
+            />
+            <button type="button" id="togglePassword" class="toggle-btn">Show</button>
+          </div>
+        </div>
 
+        <button type="submit" id="loginBtn" class="login-btn">
+          Sign In to Dashboard
+        </button>
+
+        <div id="authError" class="auth-error" role="alert"></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const VALID_USER = "duaauto";
+      const VALID_PASS = "Dua@1214";
+
+      const form = document.getElementById("loginForm");
+      const btn = document.getElementById("loginBtn");
+      const userInput = document.getElementById("username");
+      const passInput = document.getElementById("password");
+      const toggleBtn = document.getElementById("togglePassword");
+      const errorBox = document.getElementById("authError");
+
+      if (toggleBtn && passInput) {
+        toggleBtn.addEventListener("click", function () {
+          const isHidden = passInput.type === "password";
+          passInput.type = isHidden ? "text" : "password";
+          toggleBtn.textContent = isHidden ? "Hide" : "Show";
+        });
+      }
+
+      function handleLogin(event) {
+        if (event) event.preventDefault();
+
+        const u = (userInput ? userInput.value : "").trim();
+        const p = passInput ? passInput.value : "";
+
+        if (u === VALID_USER && p === VALID_PASS) {
+          if (errorBox) errorBox.textContent = "";
+          try {
+            localStorage.setItem("duaAutosLoggedIn", "true");
+            localStorage.setItem("duaAutosUser", VALID_USER);
+            sessionStorage.setItem("duaAutosLoggedIn", "true");
+          } catch (e) {}
+          window.location.replace("dashboard.html");
+        } else {
+          if (errorBox) {
+            errorBox.textContent = "Galat username ya password. Dobara try karein.";
+          }
+        }
+      }
+
+      if (form) {
+        form.addEventListener("submit", handleLogin);
+      }
+      if (btn) {
+        btn.addEventListener("click", handleLogin);
+      }
+    })();
+  </script>
 </body>
 </html>

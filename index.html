@@ -5,51 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dua Autos - Admin Login</title>
   <link rel="stylesheet" href="style.css" />
-  <style>
-    .auth-error {
-      margin-top: 10px;
-      color: #b91c1c;
-      font-size: 13px;
-      min-height: 18px;
-    }
-    .password-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .password-row input {
-      flex: 1;
-    }
-    .toggle-btn {
-      padding: 8px 12px;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      background: #f1f5f9;
-      color: #0f172a;
-      cursor: pointer;
-      font-size: 13px;
-    }
-  </style>
 </head>
-<body>
+<body class="login-body">
   <div class="login-wrapper">
-    <div class="brand-panel">
-      <h1>DUA <span>AUTOS</span></h1>
-      <p>Showroom Stock, Honda/Heavy Bikes &amp; Installment System</p>
-
-      <div class="feature-card">
-        <div class="badge">BK</div>
-        <div>
-          <strong>Honda &amp; Heavy Bikes</strong>
-          <div>Engine No, Chassis No, Color &amp; Model Tracking</div>
-        </div>
+    <div class="brand-side">
+      <div class="brand-header">
+        <h1>DUA <span>AUTOS</span></h1>
+        <p>Showroom Stock, Honda/Heavy Bikes &amp; Installment System</p>
       </div>
 
-      <div class="feature-card">
-        <div class="badge">EL</div>
-        <div>
-          <strong>Electronics &amp; Home Appliances</strong>
-          <div>AC, Fridge, LED, Washing Machine, Solar &amp; More</div>
+      <div class="showcase-cards">
+        <div class="mini-card">
+          <div class="icon">BK</div>
+          <div>
+            <h4>Honda &amp; Heavy Bikes</h4>
+            <p>Engine No, Chassis No, Color &amp; Model Tracking</p>
+          </div>
+        </div>
+
+        <div class="mini-card">
+          <div class="icon">EL</div>
+          <div>
+            <h4>Electronics &amp; Home Appliances</h4>
+            <p>AC, Fridge, LED, Washing Machine, Solar &amp; More</p>
+          </div>
         </div>
       </div>
 
@@ -58,12 +37,12 @@
       </div>
     </div>
 
-    <div class="form-panel">
+    <div class="form-side">
       <h2>Welcome Back</h2>
       <p class="subtitle">Dua Autos dashboard mein login karein</p>
 
       <form id="loginForm" action="javascript:void(0);" novalidate>
-        <div class="field-group">
+        <div class="input-group">
           <label for="username">Username</label>
           <input
             id="username"
@@ -75,9 +54,9 @@
           />
         </div>
 
-        <div class="field-group">
+        <div class="input-group">
           <label for="password">Password</label>
-          <div class="password-row">
+          <div class="password-wrap">
             <input
               id="password"
               name="password"
@@ -86,16 +65,20 @@
               autocomplete="current-password"
               required
             />
-            <button type="button" id="togglePassword" class="toggle-btn">Show</button>
+            <button type="button" id="togglePassword" class="toggle-pass">Show</button>
           </div>
         </div>
 
-        <button type="submit" id="loginBtn" class="login-btn">
+        <button type="submit" id="loginBtn" class="btn-login">
           Sign In to Dashboard
         </button>
 
-        <div id="authError" class="auth-error" role="alert"></div>
+        <div id="errorMsg" class="error-msg" role="alert"></div>
       </form>
+
+      <div class="hint-box">
+        Portal: https://malikvlog1214-sudo.github.io/Dua-Auto/
+      </div>
     </div>
   </div>
 
@@ -109,7 +92,14 @@
       const userInput = document.getElementById("username");
       const passInput = document.getElementById("password");
       const toggleBtn = document.getElementById("togglePassword");
-      const errorBox = document.getElementById("authError");
+      const errorBox = document.getElementById("errorMsg");
+
+      try {
+        if (localStorage.getItem("duaAutosLoggedIn") === "true") {
+          window.location.replace("dashboard.html");
+          return;
+        }
+      } catch (e) {}
 
       if (toggleBtn && passInput) {
         toggleBtn.addEventListener("click", function () {
@@ -126,26 +116,24 @@
         const p = passInput ? passInput.value : "";
 
         if (u === VALID_USER && p === VALID_PASS) {
-          if (errorBox) errorBox.textContent = "";
+          if (errorBox) {
+            errorBox.textContent = "";
+            errorBox.style.display = "none";
+          }
           try {
             localStorage.setItem("duaAutosLoggedIn", "true");
             localStorage.setItem("duaAutosUser", VALID_USER);
             sessionStorage.setItem("duaAutosLoggedIn", "true");
           } catch (e) {}
           window.location.replace("dashboard.html");
-        } else {
-          if (errorBox) {
-            errorBox.textContent = "Galat username ya password. Dobara try karein.";
-          }
+        } else if (errorBox) {
+          errorBox.textContent = "Galat username ya password. Dobara try karein.";
+          errorBox.style.display = "block";
         }
       }
 
-      if (form) {
-        form.addEventListener("submit", handleLogin);
-      }
-      if (btn) {
-        btn.addEventListener("click", handleLogin);
-      }
+      if (form) form.addEventListener("submit", handleLogin);
+      if (btn) btn.addEventListener("click", handleLogin);
     })();
   </script>
 </body>

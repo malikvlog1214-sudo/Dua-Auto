@@ -1,811 +1,238 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dua Autos - Dashboard</title>
-    <style>
-        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { margin: 0; background: #f0f7f4; color: #0f172a; }
-        header {
-            background: #ffffff; padding: 16px 24px; border-bottom: 1px solid #cce3dc;
-            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
-            box-shadow: 0 2px 10px rgba(15, 118, 110, 0.06);
-        }
-        header h1 { margin: 0; font-size: 22px; color: #0f172a; }
-        header h1 span { color: #0f766e; }
-        .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-        .header-actions button, .header-actions label.btn-import {
-            padding: 8px 14px; border-radius: 8px; border: none; cursor: pointer;
-            font-weight: 600; font-size: 13px; margin: 0;
-        }
-        .btn-mint { background: #0f766e; color: #ffffff; }
-        .btn-mint:hover { background: #115e59; }
-        .btn-import { background: #ffffff; color: #0f766e; border: 1px solid #99f6e4 !important; display: inline-block; }
-        .btn-outline { background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; }
-        .btn-outline:hover { background: #f8fafc; }
-        .container { max-width: 1340px; margin: 22px auto; padding: 0 16px; }
-        .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-        .tab-btn {
-            padding: 10px 18px; border-radius: 10px; border: 1px solid #cce3dc;
-            background: #ffffff; color: #0f172a; font-weight: 700; font-size: 13px; cursor: pointer;
-        }
-        .tab-btn.active { background: #0f766e; color: #ffffff; border-color: #0f766e; }
-        .page-section { display: none !important; }
-        .page-section.active { display: block !important; }
-        .err-banner {
-            display: none; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5;
-            padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; font-size: 13px; font-weight: 600;
-        }
-        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
-        .card {
-            background: #ffffff; border: 1px solid #d5ebe4; border-radius: 14px; padding: 18px;
-            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04); margin-bottom: 18px;
-        }
-        .card h3 { margin: 0 0 8px; font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.4px; }
-        .card .num { font-size: 22px; font-weight: 800; color: #047857; }
-        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; margin-bottom: 20px; }
-        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
-        label.field-label { display: block; font-size: 12px; color: #334155; font-weight: 600; margin: 10px 0 4px; }
-        input, select, textarea {
-            width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1;
-            background: #f8fafc; color: #0f172a; font-size: 14px; outline: none;
-        }
-        input:focus, select:focus, textarea:focus { border-color: #0f766e; background: #ffffff; box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12); }
-        .btn-primary {
-            width: 100%; margin-top: 14px; padding: 11px; border: none; border-radius: 8px;
-            background: #0f766e; color: #fff; font-weight: 700; cursor: pointer;
-        }
-        .btn-primary:hover { background: #115e59; }
-        .btn-success {
-            width: 100%; margin-top: 14px; padding: 11px; border: none; border-radius: 8px;
-            background: #047857; color: #fff; font-weight: 700; cursor: pointer;
-        }
-        .btn-success:hover { background: #065f46; }
-        .section-box { display: none; background: #f0fdf4; padding: 12px; border-radius: 10px; border: 1px dashed #0f766e; margin-top: 10px; }
-        .guarantor-box { background: #f8fafc; padding: 12px; border-radius: 10px; border: 1px solid #e2e8f0; margin-top: 12px; }
-        .table-wrap { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; background: #ffffff; border-radius: 10px; overflow: hidden; }
-        th, td { padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
-        th { color: #0f172a; background: #ecfdf5; }
-        .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; align-items: center; }
-        .toolbar input { flex: 1; min-width: 220px; }
-        .filter-btn { padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-weight: 600; cursor: pointer; }
-        .filter-btn.active { background: #0f766e; color: #ffffff; border-color: #0f766e; }
-        .act-btn { padding: 5px 8px; border-radius: 6px; border: none; font-weight: 700; cursor: pointer; margin: 2px; font-size: 12px; }
-        .print-btn { background: #0f766e; color: #ffffff; }
-        .pay-btn { background: #047857; color: #ffffff; }
-        .wa-btn { background: #16a34a; color: #ffffff; }
-        .hist-btn { background: #ecfdf5; color: #0f766e; border: 1px solid #99f6e4; }
-        .del-btn { background: #fee2e2; color: #991b1b; }
-        .badge-ok { background: #dcfce7; color: #166534; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-        .badge-due { background: #fef3c7; color: #92400e; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-        .badge-late { background: #fee2e2; color: #991b1b; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-        .modal-backdrop {
-            display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
-            align-items: center; justify-content: center; padding: 16px; z-index: 50;
-        }
-        .modal-backdrop.open { display: flex; }
-        .modal-box {
-            background: #ffffff; border: 1px solid #cbd5e1; border-radius: 14px;
-            max-width: 640px; width: 100%; padding: 22px; max-height: 86vh; overflow-y: auto;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dua Autos - Showroom Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
-<body>
-
-<header>
+<body class="dash-body">
+  <header class="dash-header">
     <div>
-        <h1>DUA <span>AUTOS</span> Dashboard</h1>
-        <small id="headerMeta" style="color:#475569;">Contact: 0325-0000000 | Inventory &amp; Installments</small>
+      <h1>DUA AUTOS — Showroom Dashboard</h1>
+      <p>Raiwind Showroom Portal | Contact: 0325-0000000</p>
     </div>
-    <div class="header-actions">
-        <button type="button" class="btn-outline" id="btnOpenSettings">Settings</button>
-        <button type="button" class="btn-mint" id="btnBackup">Backup JSON</button>
-        <label class="btn-import">
-            Restore JSON
-            <input type="file" accept=".json" id="restoreInput" style="display:none;">
-        </label>
-        <button type="button" class="btn-outline" id="btnLogout">Logout</button>
+    <div class="dash-actions">
+      <button type="button" id="exportJsonBtn" class="btn-light">Export JSON Backup</button>
+      <label class="btn-light" for="importJsonInput" style="cursor:pointer;">Import JSON</label>
+      <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" />
+      <button type="button" id="logoutBtn" class="btn-danger">Logout</button>
     </div>
-</header>
+  </header>
 
-<div class="container">
-    <div class="err-banner" id="errBanner"></div>
-
-    <div class="nav-tabs" id="navTabs">
-        <button type="button" class="tab-btn active" data-page="dashboard">Dashboard &amp; Entry</button>
-        <button type="button" class="tab-btn" data-page="customers">Customers Page</button>
-        <button type="button" class="tab-btn" data-page="stock">Stock Page</button>
-        <button type="button" class="tab-btn" data-page="reports">Monthly &amp; Customer Summary</button>
-    </div>
-
-    <section class="page-section active" id="page-dashboard">
-        <div class="stats">
-            <div class="card"><h3>Total Sale</h3><div class="num" id="statTotalSale">PKR 0</div></div>
-            <div class="card"><h3>Total Received</h3><div class="num" id="statTotalPaid">PKR 0</div></div>
-            <div class="card"><h3>Total Baki Lene</h3><div class="num" id="statTotalDue">PKR 0</div></div>
-            <div class="card"><h3>This Month Sale</h3><div class="num" id="statMonthSale">PKR 0</div></div>
-            <div class="card"><h3>This Month Received</h3><div class="num" id="statMonthPaid">PKR 0</div></div>
-            <div class="card"><h3>This Month Expected Qist</h3><div class="num" id="statMonthExpected">PKR 0</div></div>
-        </div>
-
-        <div class="grid-2">
-            <div class="card">
-                <h2 style="margin:0 0 6px;">Add Stock (Maal Add Karein)</h2>
-                <label class="field-label">Category</label>
-                <select id="stockCat">
-                    <option value="AC">AC</option>
-                    <option value="Fridge / Refrigerator">Fridge / Refrigerator</option>
-                    <option value="Deep Freezer">Deep Freezer</option>
-                    <option value="LED / LCD / Smart TV">LED / LCD / Smart TV</option>
-                    <option value="Washing Machine">Washing Machine</option>
-                    <option value="Spinner / Dryer Machine">Spinner / Dryer Machine</option>
-                    <option value="Water Dispenser">Water Dispenser</option>
-                    <option value="Microwave Oven">Microwave Oven</option>
-                    <option value="Kitchen Appliances">Kitchen Appliances</option>
-                    <option value="Air Cooler">Air Cooler</option>
-                    <option value="Ceiling & Pedestal Fans">Ceiling &amp; Pedestal Fans</option>
-                    <option value="Solar Panels & Inverter">Solar Panels &amp; Inverter</option>
-                    <option value="UPS & Battery">UPS &amp; Battery</option>
-                    <option value="Geyser / Heater">Geyser / Heater</option>
-                    <option value="Honda Bikes">Honda Bikes</option>
-                    <option value="Heavy Bikes">Heavy Bikes</option>
-                    <option value="Electric Scooter / E-Bike">Electric Scooter / E-Bike</option>
-                    <option value="Mobile Phones & Laptops">Mobile Phones &amp; Laptops</option>
-                </select>
-
-                <div id="stockBikeFields" class="section-box">
-                    <label class="field-label">Engine Number</label><input id="stockEngine" placeholder="e.g. JC90E-123456">
-                    <label class="field-label">Chassis Number</label><input id="stockChassis" placeholder="e.g. LWBPCJ-789012">
-                    <label class="field-label">Color / Model Year</label><input id="stockColor" placeholder="e.g. Red / 2026">
-                </div>
-
-                <label class="field-label">Company / Size / Model</label>
-                <input id="stockModel" placeholder="e.g. Honda CG 125 / Haier 1.5 Ton AC">
-                <label class="field-label">Quantity</label>
-                <input id="stockQty" type="number" min="1" value="1">
-                <button type="button" class="btn-primary" id="btnAddStock">Save Stock</button>
-            </div>
-
-            <div class="card">
-                <h2 style="margin:0 0 6px;">New Sale / Installment</h2>
-                <div class="grid-3">
-                    <div><label class="field-label">Customer Code</label><input id="custCode" placeholder="CUST-101"></div>
-                    <div><label class="field-label">Customer Name</label><input id="custName" placeholder="Full Name"></div>
-                    <div><label class="field-label">WhatsApp Phone</label><input id="custPhone" placeholder="03001234567"></div>
-                </div>
-                <label class="field-label">CNIC</label><input id="custCnic" placeholder="35202-xxxxxxx-x">
-
-                <label class="field-label">Category</label>
-                <select id="saleCat">
-                    <option value="AC">AC</option>
-                    <option value="Fridge / Refrigerator">Fridge / Refrigerator</option>
-                    <option value="Deep Freezer">Deep Freezer</option>
-                    <option value="LED / LCD / Smart TV">LED / LCD / Smart TV</option>
-                    <option value="Washing Machine">Washing Machine</option>
-                    <option value="Spinner / Dryer Machine">Spinner / Dryer Machine</option>
-                    <option value="Water Dispenser">Water Dispenser</option>
-                    <option value="Microwave Oven">Microwave Oven</option>
-                    <option value="Kitchen Appliances">Kitchen Appliances</option>
-                    <option value="Air Cooler">Air Cooler</option>
-                    <option value="Ceiling & Pedestal Fans">Ceiling &amp; Pedestal Fans</option>
-                    <option value="Solar Panels & Inverter">Solar Panels &amp; Inverter</option>
-                    <option value="UPS & Battery">UPS &amp; Battery</option>
-                    <option value="Geyser / Heater">Geyser / Heater</option>
-                    <option value="Honda Bikes">Honda Bikes</option>
-                    <option value="Heavy Bikes">Heavy Bikes</option>
-                    <option value="Electric Scooter / E-Bike">Electric Scooter / E-Bike</option>
-                    <option value="Mobile Phones & Laptops">Mobile Phones &amp; Laptops</option>
-                </select>
-
-                <label class="field-label">Select from Stock (Optional - Auto Minus)</label>
-                <select id="saleStockSelect">
-                    <option value="">-- Manual Item Entry --</option>
-                </select>
-
-                <div id="saleBikeFields" class="section-box">
-                    <label class="field-label">Engine Number</label><input id="saleEngine">
-                    <label class="field-label">Chassis Number</label><input id="saleChassis">
-                    <label class="field-label">Color / Model Year</label><input id="saleColor">
-                </div>
-
-                <label class="field-label">Item Details (Company / Inch / Model)</label>
-                <input id="saleItem" placeholder="e.g. 43 inch LED / Honda CD 70">
-
-                <div class="grid-3">
-                    <div>
-                        <label class="field-label">Sale Type</label>
-                        <select id="saleType">
-                            <option value="Installment">Installment</option>
-                            <option value="Cash">Cash</option>
-                        </select>
-                    </div>
-                    <div><label class="field-label">Total Price (PKR)</label><input id="totalPrice" type="number" value="0"></div>
-                    <div><label class="field-label">Advance Paid (PKR)</label><input id="advancePaid" type="number" value="0"></div>
-                </div>
-
-                <div class="grid-3">
-                    <div><label class="field-label">Months</label><input id="months" type="number" min="1" value="12"></div>
-                    <div><label class="field-label">Due Day (1-28)</label><input id="dueDay" type="number" min="1" max="28" value="10"></div>
-                    <div><label class="field-label">Next Due Date</label><input id="nextDueDate" type="date"></div>
-                </div>
-
-                <div class="guarantor-box">
-                    <strong style="font-size:13px; color:#0f766e;">Guarantors (Gawah)</strong>
-                    <div class="grid-3">
-                        <div><label class="field-label">Gawah 1 Name</label><input id="g1Name" placeholder="Name"></div>
-                        <div><label class="field-label">Gawah 1 Phone</label><input id="g1Phone" placeholder="03xx-xxxxxxx"></div>
-                        <div><label class="field-label">Gawah 1 CNIC</label><input id="g1Cnic" placeholder="35202-xxxxxxx-x"></div>
-                    </div>
-                    <div class="grid-3">
-                        <div><label class="field-label">Gawah 2 Name</label><input id="g2Name" placeholder="Name"></div>
-                        <div><label class="field-label">Gawah 2 Phone</label><input id="g2Phone" placeholder="03xx-xxxxxxx"></div>
-                        <div><label class="field-label">Gawah 2 CNIC</label><input id="g2Cnic" placeholder="35202-xxxxxxx-x"></div>
-                    </div>
-                </div>
-
-                <button type="button" class="btn-success" id="btnRecordSale">Save Sale &amp; Deduct Stock</button>
-            </div>
-        </div>
+  <main class="dash-container">
+    <section class="stats-grid">
+      <div class="stat-card">
+        <span>Total Records</span>
+        <strong id="totalRecords">0</strong>
+      </div>
+      <div class="stat-card">
+        <span>Bikes Stock</span>
+        <strong id="bikeCount">0</strong>
+      </div>
+      <div class="stat-card">
+        <span>Electronics Stock</span>
+        <strong id="elecCount">0</strong>
+      </div>
+      <div class="stat-card">
+        <span>Total Balance / Receivable (PKR)</span>
+        <strong id="totalBalance">0</strong>
+      </div>
     </section>
 
-    <section class="page-section" id="page-customers">
-        <div class="card">
-            <h2 style="margin:0 0 10px;">Customers Directory, Ledger &amp; Receipts</h2>
-            <div class="toolbar">
-                <input id="searchInput" placeholder="Search by Code, Name, Phone, CNIC, or Gawah...">
-                <button type="button" class="filter-btn active" data-filter="all">All</button>
-                <button type="button" class="filter-btn" data-filter="due">Pending / Due</button>
-                <button type="button" class="filter-btn" data-filter="late">Overdue</button>
-                <button type="button" class="filter-btn" data-filter="cleared">Cleared</button>
-            </div>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr><th>Code</th><th>Customer</th><th>Item</th><th>Total</th><th>Received</th><th>Baki Lene</th><th>Monthly / Due</th><th>Status</th><th>Action</th></tr>
-                    </thead>
-                    <tbody id="salesTable"></tbody>
-                </table>
-            </div>
+    <section class="panel">
+      <h2>Add Showroom / Installment Record</h2>
+      <form id="recordForm" class="dash-form">
+        <div>
+          <label for="category">Category</label>
+          <select id="category" required>
+            <option value="Bike">Honda / Heavy Bike</option>
+            <option value="Electronics">Electronics / Appliance</option>
+          </select>
         </div>
+        <div>
+          <label for="customerName">Customer / Item Name</label>
+          <input id="customerName" type="text" placeholder="e.g. CD 70 / Split AC" required />
+        </div>
+        <div>
+          <label for="serialNo">Engine / Chassis / Serial</label>
+          <input id="serialNo" type="text" placeholder="Optional" />
+        </div>
+        <div>
+          <label for="totalPrice">Total Price (PKR)</label>
+          <input id="totalPrice" type="number" min="0" value="0" required />
+        </div>
+        <div>
+          <label for="paidAmount">Paid / Advance (PKR)</label>
+          <input id="paidAmount" type="number" min="0" value="0" required />
+        </div>
+        <div>
+          <button type="submit" class="btn-primary">Save Record</button>
+        </div>
+      </form>
     </section>
 
-    <section class="page-section" id="page-stock">
-        <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                <h2 style="margin:0;">Current Stock</h2>
-                <strong>Total Stock Units: <span id="statStock">0</span></strong>
-            </div>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr><th>Category</th><th>Model / Details</th><th>Bike Info</th><th>Qty</th><th>Action</th></tr>
-                    </thead>
-                    <tbody id="stockTable"></tbody>
-                </table>
-            </div>
-        </div>
+    <section class="panel">
+      <h2>Saved Showroom Records</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Item / Customer</th>
+              <th>Serial / Engine</th>
+              <th>Total (PKR)</th>
+              <th>Paid (PKR)</th>
+              <th>Balance (PKR)</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
     </section>
+  </main>
 
-    <section class="page-section" id="page-reports">
-        <div class="stats">
-            <div class="card"><h3>Today Sale</h3><div class="num" id="repTodaySale">PKR 0</div></div>
-            <div class="card"><h3>Today Received</h3><div class="num" id="repTodayPaid">PKR 0</div></div>
-            <div class="card"><h3>This Month Sale</h3><div class="num" id="repMonthSale">PKR 0</div></div>
-            <div class="card"><h3>This Month Received</h3><div class="num" id="repMonthPaid">PKR 0</div></div>
-            <div class="card"><h3>Total Baki Lene</h3><div class="num" id="repTotalDue">PKR 0</div></div>
-            <div class="card"><h3>Monthly Qist Load</h3><div class="num" id="repMonthlyLoad">PKR 0</div></div>
-        </div>
+  <script>
+    (function () {
+      const STORAGE_KEY = "dua_autos_records_v1";
 
-        <div class="card">
-            <h2 style="margin:0 0 8px;">Har Customer Ka Hisab (Individual Summary)</h2>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr><th>Code</th><th>Customer</th><th>Total Sale</th><th>Received</th><th>Baki Lene</th><th>Monthly Qist</th><th>Months Left</th><th>Action</th></tr>
-                    </thead>
-                    <tbody id="customerSummaryTable"></tbody>
-                </table>
-            </div>
-        </div>
-    </section>
-</div>
-
-<div class="modal-backdrop" id="ledgerModal">
-    <div class="modal-box">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-            <h3 style="margin:0; font-size:18px;" id="modalTitle">Customer Ledger</h3>
-            <button type="button" class="btn-outline" id="btnCloseLedger" style="padding:6px 10px; border-radius:6px;">Close</button>
-        </div>
-        <div id="modalBody" style="margin-top:12px; font-size:14px;"></div>
-    </div>
-</div>
-
-<div class="modal-backdrop" id="settingsModal">
-    <div class="modal-box">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-            <h3 style="margin:0; font-size:18px;">Dua Autos Settings</h3>
-            <button type="button" class="btn-outline" id="btnCloseSettings" style="padding:6px 10px; border-radius:6px;">Close</button>
-        </div>
-        <label class="field-label">Showroom Phone</label><input id="setPhone">
-        <label class="field-label">Showroom Address</label><input id="setAddress">
-        <label class="field-label">Receipt Note</label><textarea id="setNote" rows="2"></textarea>
-        <button type="button" class="btn-primary" id="btnSaveSettings">Save Settings</button>
-    </div>
-</div>
-
-<script>
-(function() {
-    window.onerror = function(msg, src, line) {
-        var b = document.getElementById('errBanner');
-        if (b) {
-            b.style.display = 'block';
-            b.textContent = 'JS Error (Line ' + line + '): ' + msg;
+      try {
+        if (localStorage.getItem("duaAutosLoggedIn") !== "true") {
+          window.location.replace("index.html");
+          return;
         }
-    };
-
-    if (localStorage.getItem('duaAutosLoggedIn') !== 'true') {
-        window.location.href = 'login.html';
+      } catch (e) {
+        window.location.replace("index.html");
         return;
-    }
+      }
 
-    function safeRead(key, fallback) {
+      const form = document.getElementById("recordForm");
+      const tbody = document.getElementById("recordsBody");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const exportBtn = document.getElementById("exportJsonBtn");
+      const importInput = document.getElementById("importJsonInput");
+
+      function loadRecords() {
         try {
-            var raw = localStorage.getItem(key);
-            if (!raw) return fallback;
-            var parsed = JSON.parse(raw);
-            if (Array.isArray(fallback)) return Array.isArray(parsed) ? parsed : fallback;
-            return parsed || fallback;
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
         } catch (e) {
-            return fallback;
+          return [];
         }
-    }
+      }
 
-    var settings = safeRead('duaSettings', {
-        phone: '0325-0000000',
-        address: 'Raiwind, Lahore',
-        note: 'Monthly installment receipt - please keep for records.'
-    });
-    var stock = safeRead('duaStock', []);
-    var sales = safeRead('duaSales', []);
-    var saleFilter = 'all';
+      function saveRecords(records) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      }
 
-    function switchPage(page) {
-        var tabs = document.querySelectorAll('#navTabs .tab-btn');
-        var secs = document.querySelectorAll('.page-section');
-        for (var i = 0; i < tabs.length; i++) {
-            var p = tabs[i].getAttribute('data-page');
-            tabs[i].classList.toggle('active', p === page);
-        }
-        for (var j = 0; j < secs.length; j++) {
-            var isMatch = secs[j].id === 'page-' + page;
-            secs[j].classList.toggle('active', isMatch);
-        }
-        window.scrollTo(0, 0);
-    }
+      function render() {
+        const records = loadRecords();
+        let bikeCount = 0;
+        let elecCount = 0;
+        let balanceSum = 0;
 
-    document.getElementById('navTabs').addEventListener('click', function(e) {
-        var btn = e.target.closest('.tab-btn');
+        tbody.innerHTML = "";
+        records.forEach((r, idx) => {
+          const total = Number(r.totalPrice) || 0;
+          const paid = Number(r.paidAmount) || 0;
+          const balance = Math.max(0, total - paid);
+          balanceSum += balance;
+          if (r.category === "Bike") bikeCount += 1;
+          else elecCount += 1;
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${escapeHtml(r.category)}</td>
+            <td>${escapeHtml(r.customerName)}</td>
+            <td>${escapeHtml(r.serialNo || "-")}</td>
+            <td>${total.toLocaleString()}</td>
+            <td>${paid.toLocaleString()}</td>
+            <td>${balance.toLocaleString()}</td>
+            <td><button type="button" class="btn-sm" data-idx="${idx}">Delete</button></td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        document.getElementById("totalRecords").textContent = String(records.length);
+        document.getElementById("bikeCount").textContent = String(bikeCount);
+        document.getElementById("elecCount").textContent = String(elecCount);
+        document.getElementById("totalBalance").textContent = balanceSum.toLocaleString();
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const records = loadRecords();
+        records.push({
+          category: document.getElementById("category").value,
+          customerName: document.getElementById("customerName").value.trim(),
+          serialNo: document.getElementById("serialNo").value.trim(),
+          totalPrice: Number(document.getElementById("totalPrice").value) || 0,
+          paidAmount: Number(document.getElementById("paidAmount").value) || 0
+        });
+        saveRecords(records);
+        form.reset();
+        render();
+      });
+
+      tbody.addEventListener("click", function (e) {
+        const btn = e.target.closest("button[data-idx]");
         if (!btn) return;
-        switchPage(btn.getAttribute('data-page'));
-    });
+        const idx = Number(btn.getAttribute("data-idx"));
+        const records = loadRecords();
+        records.splice(idx, 1);
+        saveRecords(records);
+        render();
+      });
 
-    function applySettingsHeader() {
-        document.getElementById('headerMeta').textContent =
-            'Contact: ' + settings.phone + ' | ' + settings.address + ' | Inventory & Installments';
-    }
+      exportBtn.addEventListener("click", function () {
+        const blob = new Blob([JSON.stringify(loadRecords(), null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "dua-autos-backup.json";
+        a.click();
+        URL.revokeObjectURL(url);
+      });
 
-    function openSettingsModal() {
-        document.getElementById('setPhone').value = settings.phone;
-        document.getElementById('setAddress').value = settings.address;
-        document.getElementById('setNote').value = settings.note;
-        document.getElementById('settingsModal').classList.add('open');
-    }
-
-    function saveSettings() {
-        settings = {
-            phone: document.getElementById('setPhone').value.trim() || '0325-0000000',
-            address: document.getElementById('setAddress').value.trim() || 'Raiwind, Lahore',
-            note: document.getElementById('setNote').value.trim()
-        };
-        localStorage.setItem('duaSettings', JSON.stringify(settings));
-        applySettingsHeader();
-        document.getElementById('settingsModal').classList.remove('open');
-    }
-
-    function isBikeCat(cat) {
-        return cat === 'Honda Bikes' || cat === 'Heavy Bikes';
-    }
-
-    function toggleBikeFields(selectId, boxId) {
-        var val = document.getElementById(selectId).value;
-        document.getElementById(boxId).style.display = isBikeCat(val) ? 'block' : 'none';
-    }
-
-    function populateSaleStockSelect() {
-        var cat = document.getElementById('saleCat').value;
-        var sel = document.getElementById('saleStockSelect');
-        var html = '<option value="">-- Manual Item Entry --</option>';
-        for (var i = 0; i < stock.length; i++) {
-            if (stock[i].cat === cat && stock[i].qty > 0) {
-                html += '<option value="' + i + '">' + stock[i].model + ' (Qty: ' + stock[i].qty + ')</option>';
-            }
-        }
-        sel.innerHTML = html;
-    }
-
-    function addStock() {
-        var cat = document.getElementById('stockCat').value;
-        var model = document.getElementById('stockModel').value.trim();
-        var qty = parseInt(document.getElementById('stockQty').value, 10) || 0;
-        if (!model || qty <= 0) return alert('Model aur quantity sahi likhein.');
-
-        var bikeInfo = isBikeCat(cat)
-            ? 'Eng: ' + (document.getElementById('stockEngine').value || '-') + ' | Ch: ' + (document.getElementById('stockChassis').value || '-') + ' | ' + (document.getElementById('stockColor').value || '-')
-            : '-';
-
-        var existing = null;
-        for (var i = 0; i < stock.length; i++) {
-            if (stock[i].cat === cat && stock[i].model.toLowerCase() === model.toLowerCase() && stock[i].bikeInfo === bikeInfo) {
-                existing = stock[i];
-                break;
-            }
-        }
-        if (existing) existing.qty += qty;
-        else stock.push({ cat: cat, model: model, bikeInfo: bikeInfo, qty: qty });
-
-        saveAll();
-        document.getElementById('stockModel').value = '';
-        document.getElementById('stockEngine').value = '';
-        document.getElementById('stockChassis').value = '';
-        document.getElementById('stockColor').value = '';
-        document.getElementById('stockQty').value = '1';
-    }
-
-    function recordSale() {
-        var code = document.getElementById('custCode').value.trim();
-        var name = document.getElementById('custName').value.trim();
-        var phone = document.getElementById('custPhone').value.trim();
-        var cnic = document.getElementById('custCnic').value.trim();
-        var cat = document.getElementById('saleCat').value;
-        var selectedIdx = document.getElementById('saleStockSelect').value;
-        var item = document.getElementById('saleItem').value.trim();
-        var type = document.getElementById('saleType').value;
-        var total = parseFloat(document.getElementById('totalPrice').value) || 0;
-        var paid = parseFloat(document.getElementById('advancePaid').value) || 0;
-        var months = Math.max(1, parseInt(document.getElementById('months').value, 10) || 1);
-        var dueDay = Math.min(28, Math.max(1, parseInt(document.getElementById('dueDay').value, 10) || 10));
-        var nextDueDate = document.getElementById('nextDueDate').value || '';
-
-        if (!code || !name || !item || total <= 0) return alert('Customer code, name, item aur price zaroori hai.');
-
-        if (selectedIdx !== '') {
-            var s = stock[Number(selectedIdx)];
-            if (!s || s.qty <= 0) return alert('Selected stock khatam ho gaya hai.');
-            s.qty -= 1;
-        } else {
-            for (var i = 0; i < stock.length; i++) {
-                if (stock[i].cat === cat && stock[i].qty > 0) { stock[i].qty -= 1; break; }
-            }
-        }
-
-        var remaining = type === 'Cash' ? 0 : Math.max(0, total - paid);
-        var monthly = type === 'Cash' ? 0 : Math.round(remaining / months);
-        var bikeDetails = isBikeCat(cat)
-            ? 'Eng: ' + (document.getElementById('saleEngine').value || '-') + ' | Ch: ' + (document.getElementById('saleChassis').value || '-') + ' | ' + (document.getElementById('saleColor').value || '-')
-            : '';
-
-        var guarantors = [
-            { name: document.getElementById('g1Name').value.trim(), phone: document.getElementById('g1Phone').value.trim(), cnic: document.getElementById('g1Cnic').value.trim() },
-            { name: document.getElementById('g2Name').value.trim(), phone: document.getElementById('g2Phone').value.trim(), cnic: document.getElementById('g2Cnic').value.trim() }
-        ].filter(function(g) { return g.name || g.phone || g.cnic; });
-
-        var nowIso = new Date().toISOString().slice(0, 10);
-        sales.push({
-            id: Date.now(), code: code, name: name, phone: phone, cnic: cnic, cat: cat,
-            item: item, bikeDetails: bikeDetails, guarantors: guarantors,
-            type: type, total: total, paid: paid, remaining: remaining, monthly: monthly,
-            monthsLeft: type === 'Cash' ? 0 : months, dueDay: dueDay,
-            nextDueDate: type === 'Cash' ? '' : nextDueDate,
-            date: new Date().toLocaleDateString(), saleDateIso: nowIso,
-            payments: paid > 0 ? [{ amount: paid, date: new Date().toLocaleDateString(), dateIso: nowIso }] : []
-        });
-
-        saveAll();
-        alert('Sale save ho gayi aur stock update ho gaya.');
-    }
-
-    function isOverdue(s) {
-        if (s.remaining <= 0 || !s.nextDueDate) return false;
-        return s.nextDueDate < new Date().toISOString().slice(0, 10);
-    }
-
-    function findSale(id) {
-        for (var i = 0; i < sales.length; i++) {
-            if (sales[i].id === id) return sales[i];
-        }
-        return null;
-    }
-
-    function payInstallment(id) {
-        var s = findSale(id);
-        if (!s || s.remaining <= 0) return alert('Is customer ka koi baqaya nahi hai.');
-        var input = prompt('Customer: ' + s.name + '\nRemaining: PKR ' + s.remaining + '\nQist ki raqam likhein:', s.monthly || s.remaining);
-        if (input === null) return;
-        var amt = parseFloat(input);
-        if (!amt || amt <= 0) return alert('Durust raqam likhein.');
-
-        var actual = Math.min(amt, s.remaining);
-        s.paid += actual;
-        s.remaining -= actual;
-        if (s.monthsLeft > 0) s.monthsLeft -= 1;
-        s.monthly = s.remaining > 0 && s.monthsLeft > 0 ? Math.round(s.remaining / s.monthsLeft) : 0;
-        if (s.remaining > 0 && s.nextDueDate) {
-            var d = new Date(s.nextDueDate + 'T00:00:00');
-            d.setMonth(d.getMonth() + 1);
-            s.nextDueDate = d.toISOString().slice(0, 10);
-        } else {
-            s.nextDueDate = '';
-        }
-        var nowIso = new Date().toISOString().slice(0, 10);
-        s.payments = s.payments || [];
-        s.payments.push({ amount: actual, date: new Date().toLocaleDateString(), dateIso: nowIso });
-        saveAll();
-        alert('PKR ' + actual.toLocaleString() + ' jama ho gaye.');
-    }
-
-    function openLedgerModal(id) {
-        var s = findSale(id);
-        if (!s) return;
-        document.getElementById('modalTitle').textContent = s.code + ' - ' + s.name;
-        var rows = (s.payments || []).map(function(p, i) {
-            return '<tr><td>' + (i + 1) + '</td><td>' + p.date + '</td><td>PKR ' + Number(p.amount).toLocaleString() + '</td></tr>';
-        }).join('');
-        var gText = (s.guarantors || []).map(function(g, i) {
-            return '<li><b>Gawah ' + (i + 1) + ':</b> ' + (g.name || '-') + ' | ' + (g.phone || '-') + ' | ' + (g.cnic || '-') + '</li>';
-        }).join('');
-        document.getElementById('modalBody').innerHTML =
-            '<p><b>Phone:</b> ' + (s.phone || '-') + ' | <b>CNIC:</b> ' + (s.cnic || '-') + '</p>' +
-            '<p><b>Item:</b> ' + s.cat + ' - ' + s.item + '</p>' +
-            (s.bikeDetails ? '<p><b>Bike Info:</b> ' + s.bikeDetails + '</p>' : '') +
-            '<p><b>Total:</b> PKR ' + Number(s.total || 0).toLocaleString() + ' | <b>Received:</b> PKR ' + Number(s.paid || 0).toLocaleString() + ' | <b>Baki Lene:</b> PKR ' + Number(s.remaining || 0).toLocaleString() + '</p>' +
-            '<p><b>Months Left:</b> ' + (s.monthsLeft || 0) + ' | <b>Monthly:</b> PKR ' + Number(s.monthly || 0).toLocaleString() + ' | <b>Next Due:</b> ' + (s.nextDueDate || '-') + '</p>' +
-            (gText ? '<b>Guarantors:</b><ul>' + gText + '</ul>' : '') +
-            '<table><thead><tr><th>#</th><th>Date</th><th>Amount</th></tr></thead><tbody>' +
-            (rows || '<tr><td colspan="3">Abhi koi payment history darj nahi.</td></tr>') +
-            '</tbody></table>' +
-            '<div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">' +
-            (s.remaining > 0 ? '<button type="button" class="act-btn pay-btn" data-act="pay" data-id="' + s.id + '">Pay Qist</button>' : '') +
-            '<button type="button" class="act-btn print-btn" data-act="print" data-id="' + s.id + '">Print Receipt</button>' +
-            '<button type="button" class="act-btn wa-btn" data-act="wa" data-id="' + s.id + '">WhatsApp Reminder</button>' +
-            '</div>';
-        document.getElementById('ledgerModal').classList.add('open');
-    }
-
-    function sendWhatsApp(id) {
-        var s = findSale(id);
-        if (!s) return;
-        var digits = (s.phone || '').replace(/\D/g, '');
-        if (!digits) return alert('Customer ka WhatsApp number darj nahi hai.');
-        var intl = digits.indexOf('0') === 0 ? '92' + digits.slice(1) : digits;
-        var msg = encodeURIComponent(
-            'Assalam-o-Alaikum ' + s.name + ', Dua Autos (' + s.code + ') se reminder: Aapke ' + s.item +
-            ' ki baqaya raqam PKR ' + Number(s.remaining || 0).toLocaleString() + ', mahana qist PKR ' +
-            Number(s.monthly || 0).toLocaleString() + ', Due Date: ' + (s.nextDueDate || '-') + '. Contact: ' + settings.phone + '.'
-        );
-        window.open('https://wa.me/' + intl + '?text=' + msg, '_blank');
-    }
-
-    function printReceipt(id) {
-        var s = findSale(id);
-        if (!s) return;
-        var historyRows = (s.payments || []).map(function(p) { return '<li>' + p.date + ': PKR ' + Number(p.amount).toLocaleString() + '</li>'; }).join('');
-        var gRows = (s.guarantors || []).map(function(g, i) { return '<li>Gawah ' + (i + 1) + ': ' + (g.name || '-') + ' (' + (g.phone || '-') + ')</li>'; }).join('');
-        var w = window.open('', '_blank', 'width=460,height=680');
-        w.document.write(
-            '<div style="font-family:Arial,sans-serif;padding:14px;"><h2 style="margin:0;">DUA AUTOS</h2>' +
-            '<small>' + settings.address + ' | Contact: ' + settings.phone + '</small>' +
-            '<p><b>Date:</b> ' + s.date + ' | <b>Next Due:</b> ' + (s.nextDueDate || '-') + '</p><hr>' +
-            '<p><b>Code:</b> ' + s.code + ' | <b>Name:</b> ' + s.name + '</p>' +
-            '<p><b>Phone:</b> ' + (s.phone || '-') + ' | <b>CNIC:</b> ' + (s.cnic || '-') + '</p>' +
-            '<p><b>Category:</b> ' + s.cat + ' | <b>Item:</b> ' + s.item + '</p>' +
-            (s.bikeDetails ? '<p><b>Bike Info:</b> ' + s.bikeDetails + '</p>' : '') +
-            '<p><b>Type:</b> ' + s.type + '</p><hr>' +
-            '<p>Total: PKR ' + Number(s.total || 0).toLocaleString() + '</p>' +
-            '<p>Received: PKR ' + Number(s.paid || 0).toLocaleString() + '</p>' +
-            '<p><b>Baki Lene: PKR ' + Number(s.remaining || 0).toLocaleString() + '</b></p>' +
-            '<p>Months Left: ' + (s.monthsLeft || 0) + ' | Monthly: PKR ' + Number(s.monthly || 0).toLocaleString() + '</p>' +
-            (gRows ? '<hr><b>Guarantors:</b><ul>' + gRows + '</ul>' : '') +
-            (historyRows ? '<hr><b>Payment History:</b><ul>' + historyRows + '</ul>' : '') +
-            '<hr><small>' + (settings.note || '') + '</small></div><script>window.print();<\/script>'
-        );
-    }
-
-    function saveAll() {
-        localStorage.setItem('duaStock', JSON.stringify(stock));
-        localStorage.setItem('duaSales', JSON.stringify(sales));
-        populateSaleStockSelect();
-        renderAll();
-    }
-
-    function renderReports() {
-        var now = new Date();
-        var todayIso = now.toISOString().slice(0, 10);
-        var curYm = todayIso.slice(0, 7);
-        var todayStr = now.toLocaleDateString();
-
-        var totalSale = 0, totalPaid = 0, totalDue = 0, monthlyLoad = 0;
-        var todaySale = 0, todayPaid = 0, monthSale = 0, monthPaid = 0;
-
-        for (var i = 0; i < sales.length; i++) {
-            var s = sales[i];
-            var tot = Number(s.total || 0);
-            var paid = Number(s.paid || 0);
-            var rem = Number(s.remaining || 0);
-            var mon = Number(s.monthly || 0);
-            totalSale += tot; totalPaid += paid; totalDue += rem;
-            if (rem > 0) monthlyLoad += mon;
-            var saleIso = s.saleDateIso || new Date(s.id).toISOString().slice(0, 10);
-            if (saleIso === todayIso || s.date === todayStr) todaySale += tot;
-            if (saleIso.slice(0, 7) === curYm) monthSale += tot;
-            var pays = s.payments || [];
-            for (var j = 0; j < pays.length; j++) {
-                var amt = Number(pays[j].amount || 0);
-                var pIso = pays[j].dateIso || '';
-                if (pIso === todayIso || (!pIso && pays[j].date === todayStr)) todayPaid += amt;
-                if (pIso.slice(0, 7) === curYm || (!pIso && saleIso.slice(0, 7) === curYm)) monthPaid += amt;
-            }
-        }
-
-        var fmt = function(v) { return 'PKR ' + v.toLocaleString(); };
-        document.getElementById('statTotalSale').textContent = fmt(totalSale);
-        document.getElementById('statTotalPaid').textContent = fmt(totalPaid);
-        document.getElementById('statTotalDue').textContent = fmt(totalDue);
-        document.getElementById('statMonthSale').textContent = fmt(monthSale);
-        document.getElementById('statMonthPaid').textContent = fmt(monthPaid);
-        document.getElementById('statMonthExpected').textContent = fmt(monthlyLoad);
-
-        document.getElementById('repTodaySale').textContent = fmt(todaySale);
-        document.getElementById('repTodayPaid').textContent = fmt(todayPaid);
-        document.getElementById('repMonthSale').textContent = fmt(monthSale);
-        document.getElementById('repMonthPaid').textContent = fmt(monthPaid);
-        document.getElementById('repTotalDue').textContent = fmt(totalDue);
-        document.getElementById('repMonthlyLoad').textContent = fmt(monthlyLoad);
-
-        document.getElementById('customerSummaryTable').innerHTML = sales.map(function(s) {
-            return '<tr><td>' + s.code + '</td><td>' + s.name + '<br><small style="color:#475569;">' + (s.phone || '') + '</small></td>' +
-                '<td>' + fmt(Number(s.total || 0)) + '</td><td>' + fmt(Number(s.paid || 0)) + '</td>' +
-                '<td><b>' + fmt(Number(s.remaining || 0)) + '</b></td><td>' + fmt(Number(s.monthly || 0)) + '</td>' +
-                '<td>' + (s.monthsLeft || 0) + '</td>' +
-                '<td><button type="button" class="act-btn hist-btn" data-act="hist" data-id="' + s.id + '">Open Ledger</button></td></tr>';
-        }).join('') || '<tr><td colspan="8">Abhi koi customer record nahi hai.</td></tr>';
-    }
-
-    function renderSales() {
-        var q = (document.getElementById('searchInput').value || '').toLowerCase();
-        var filtered = sales.filter(function(s) {
-            var gMatch = (s.guarantors || []).some(function(g) {
-                return (g.name || '').toLowerCase().indexOf(q) !== -1 || (g.cnic || '').toLowerCase().indexOf(q) !== -1;
-            });
-            var matchQ = (s.code || '').toLowerCase().indexOf(q) !== -1 ||
-                (s.name || '').toLowerCase().indexOf(q) !== -1 ||
-                (s.phone || '').toLowerCase().indexOf(q) !== -1 ||
-                (s.cnic || '').toLowerCase().indexOf(q) !== -1 || gMatch;
-            if (!matchQ) return false;
-            if (saleFilter === 'due') return s.remaining > 0;
-            if (saleFilter === 'late') return isOverdue(s);
-            if (saleFilter === 'cleared') return s.remaining <= 0;
-            return true;
-        });
-
-        document.getElementById('salesTable').innerHTML = filtered.map(function(s) {
-            var late = isOverdue(s);
-            var badge = s.remaining <= 0 ? '<span class="badge-ok">Cleared</span>' : (late ? '<span class="badge-late">Overdue</span>' : '<span class="badge-due">Due</span>');
-            return '<tr><td>' + s.code + '</td>' +
-                '<td>' + s.name + '<br><small style="color:#475569;">' + (s.phone || '') + ' | ' + (s.cnic || '') + '</small></td>' +
-                '<td>' + s.cat + ' - ' + s.item + (s.bikeDetails ? '<br><small style="color:#0f766e;">' + s.bikeDetails + '</small>' : '') + '</td>' +
-                '<td>' + Number(s.total || 0).toLocaleString() + '</td><td>' + Number(s.paid || 0).toLocaleString() + '</td>' +
-                '<td><b>' + Number(s.remaining || 0).toLocaleString() + '</b></td>' +
-                '<td>' + Number(s.monthly || 0).toLocaleString() + '<br><small style="color:#475569;">' + (s.monthsLeft || 0) + 'm | Due: ' + (s.nextDueDate || '-') + '</small></td>' +
-                '<td>' + badge + '</td><td>' +
-                (s.remaining > 0 ? '<button type="button" class="act-btn pay-btn" data-act="pay" data-id="' + s.id + '">Pay Qist</button>' : '') +
-                '<button type="button" class="act-btn hist-btn" data-act="hist" data-id="' + s.id + '">History</button>' +
-                '<button type="button" class="act-btn wa-btn" data-act="wa" data-id="' + s.id + '">WhatsApp</button>' +
-                '<button type="button" class="act-btn print-btn" data-act="print" data-id="' + s.id + '">Print</button>' +
-                '<button type="button" class="act-btn del-btn" data-act="del" data-id="' + s.id + '">Del</button></td></tr>';
-        }).join('') || '<tr><td colspan="9">Koi record nahi mila.</td></tr>';
-    }
-
-    function renderAll() {
-        var totalQty = 0;
-        for (var i = 0; i < stock.length; i++) totalQty += Number(stock[i].qty || 0);
-        document.getElementById('statStock').textContent = totalQty;
-        document.getElementById('stockTable').innerHTML = stock.map(function(s, idx) {
-            return '<tr><td>' + s.cat + '</td><td>' + s.model + '</td><td>' + s.bikeInfo + '</td><td>' + s.qty + '</td>' +
-                '<td><button type="button" class="act-btn del-btn" data-del-stock="' + idx + '">Delete</button></td></tr>';
-        }).join('') || '<tr><td colspan="5">Koi stock add nahi hua.</td></tr>';
-        renderSales();
-        renderReports();
-    }
-
-    document.addEventListener('click', function(e) {
-        var btn = e.target.closest('button');
-        if (!btn) return;
-        if (btn.hasAttribute('data-del-stock')) {
-            if (!confirm('Kya aap yeh stock entry delete karna chahte hain?')) return;
-            stock.splice(Number(btn.getAttribute('data-del-stock')), 1);
-            saveAll();
-            return;
-        }
-        var act = btn.getAttribute('data-act');
-        var id = Number(btn.getAttribute('data-id'));
-        if (!act || !id) return;
-        if (act === 'pay') { payInstallment(id); if (document.getElementById('ledgerModal').classList.contains('open')) openLedgerModal(id); }
-        if (act === 'hist') openLedgerModal(id);
-        if (act === 'wa') sendWhatsApp(id);
-        if (act === 'print') printReceipt(id);
-        if (act === 'del') {
-            if (!confirm('Kya aap yeh customer record delete karna chahte hain?')) return;
-            sales = sales.filter(function(x) { return x.id !== id; });
-            saveAll();
-        }
-    });
-
-    document.querySelectorAll('.filter-btn').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-            saleFilter = btn.getAttribute('data-filter');
-            document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.toggle('active', b === btn); });
-            renderSales();
-        });
-    });
-
-    document.getElementById('stockCat').addEventListener('change', function() { toggleBikeFields('stockCat', 'stockBikeFields'); });
-    document.getElementById('saleCat').addEventListener('change', function() { toggleBikeFields('saleCat', 'saleBikeFields'); populateSaleStockSelect(); });
-    document.getElementById('saleStockSelect').addEventListener('change', function() {
-        var idx = this.value;
-        if (idx !== '' && stock[Number(idx)]) document.getElementById('saleItem').value = stock[Number(idx)].model;
-    });
-    document.getElementById('searchInput').addEventListener('input', renderSales);
-    document.getElementById('btnAddStock').addEventListener('click', addStock);
-    document.getElementById('btnRecordSale').addEventListener('click', recordSale);
-    document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
-    document.getElementById('btnSaveSettings').addEventListener('click', saveSettings);
-    document.getElementById('btnCloseSettings').addEventListener('click', function() { document.getElementById('settingsModal').classList.remove('open'); });
-    document.getElementById('btnCloseLedger').addEventListener('click', function() { document.getElementById('ledgerModal').classList.remove('open'); });
-    document.getElementById('btnBackup').addEventListener('click', function() {
-        var blob = new Blob([JSON.stringify({ settings: settings, stock: stock, sales: sales }, null, 2)], { type: 'application/json' });
-        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'dua-autos-backup.json'; a.click();
-    });
-    document.getElementById('restoreInput').addEventListener('change', function(event) {
-        var file = event.target.files && event.target.files[0];
+      importInput.addEventListener("change", function () {
+        const file = importInput.files && importInput.files[0];
         if (!file) return;
-        var reader = new FileReader();
-        reader.onload = function() {
-            try {
-                var data = JSON.parse(reader.result);
-                if (!Array.isArray(data.stock) || !Array.isArray(data.sales)) return alert('Invalid backup JSON file.');
-                if (!confirm('Existing stock aur sales replace ho jayenge. Continue?')) return;
-                if (data.settings) { settings = data.settings; localStorage.setItem('duaSettings', JSON.stringify(settings)); applySettingsHeader(); }
-                stock = data.stock; sales = data.sales; saveAll(); alert('Backup restore ho gaya.');
-            } catch (e) { alert('File parse nahi ho saki.'); }
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            const data = JSON.parse(String(reader.result || "[]"));
+            if (!Array.isArray(data)) throw new Error("Invalid JSON");
+            saveRecords(data);
+            render();
+          } catch (err) {
+            alert("JSON file invalid hai.");
+          }
         };
         reader.readAsText(file);
-        event.target.value = '';
-    });
-    document.getElementById('btnLogout').addEventListener('click', function() {
-        localStorage.removeItem('duaAutosLoggedIn');
-        window.location.href = 'login.html';
-    });
+        importInput.value = "";
+      });
 
-    var nextMonth = new Date();
-    nextMonth.setMonth(nextMonth.getMonth() + 1);
-    document.getElementById('nextDueDate').value = nextMonth.toISOString().slice(0, 10);
-    switchPage('dashboard');
-    applySettingsHeader();
-    populateSaleStockSelect();
-    renderAll();
-})();
-</script>
+      logoutBtn.addEventListener("click", function () {
+        try {
+          localStorage.removeItem("duaAutosLoggedIn");
+          localStorage.removeItem("duaAutosUser");
+          sessionStorage.removeItem("duaAutosLoggedIn");
+        } catch (e) {}
+        window.location.replace("index.html");
+      });
+
+      render();
+    })();
+  </script>
 </body>
 </html>

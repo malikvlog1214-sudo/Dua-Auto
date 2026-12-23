@@ -237,6 +237,9 @@
 
   <script>
     (function () {
+      const ADMIN_USER = "duaauto";
+      const ADMIN_PASS = "Dua@1214";
+
       const toggleBtn = document.getElementById("togglePwdBtn");
       const pwdInput = document.getElementById("password");
       const form = document.getElementById("loginForm");
@@ -259,10 +262,7 @@
           return;
         }
 
-        const savedUser = localStorage.getItem("duaAutosAdminUser") || "admin";
-        const savedPass = localStorage.getItem("duaAutosAdminPass") || "1234";
-
-        if (user === savedUser && pass === savedPass) {
+        if (user === ADMIN_USER && pass === ADMIN_PASS) {
           errorBox.classList.remove("show");
           localStorage.setItem("duaAutosLoggedIn", "true");
           localStorage.setItem("duaAutosUser", user);

@@ -419,6 +419,8 @@
       const stockMonthEl = document.getElementById("stockMonth");
       custMonthEl.value = currentMonth;
       stockMonthEl.value = currentMonth;
+      document.getElementById("custDueDate").value = todayIso;
+      document.getElementById("custNextDue").value = addMonthsIso(todayIso, 1);
 
       function updateEstQist() {
         const t = Number(document.getElementById("custTotal").value) || 0;
@@ -459,7 +461,7 @@
       }
 
       async function pushCloud(d) {
-        if (!FIREBASE_DB_URL) { setSyncPill("Cloud: Local Only", "warn"); return; }
+        if (!FIREBASE_DB_URL) { setSyncPill("Cloud: Local Only", "warn"); return false; }
         try {
           setSyncPill("Cloud: Saving...", "");
           const res = await fetch(FIREBASE_DB_URL.replace(/\/+$/, "") + CLOUD_PATH, {
@@ -469,8 +471,10 @@
           });
           if (!res.ok) throw new Error("HTTP " + res.status);
           setSyncPill("Cloud: Synced", "ok");
+          return true;
         } catch (e) {
           setSyncPill("Cloud: Offline", "warn");
+          return false;
         }
       }
 
@@ -482,7 +486,11 @@
           const remoteRaw = await res.json();
           const local = loadLocal();
           if (!remoteRaw) {
-            if (local.customers.length || local.stock.length) await pushCloud(local);
+            if (local.customers.length || local.stock.length) {
+              local.updatedAt = local.updatedAt || Date.now();
+              saveLocal(local);
+              await pushCloud(local);
+            }
             setSyncPill("Cloud: Ready", "ok");
             return;
           }
@@ -500,7 +508,7 @@
       function saveAll(d) {
         d.updatedAt = Date.now();
         saveLocal(d);
-        pushCloud(d);
+        return pushCloud(d);
       }
 
       function esc(v) { return String(v || "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
@@ -570,18 +578,10 @@
         customerFilter = cf.value; stockFilter = sf.value;
       }
 
-      document.getElementById("custCategory").addEventListener("change", (e) => { if (e.target.value === "__custom__") document.getElementById("custCustomCategory").focus(); });
-      document.getElementById("stockCat").addEventListener("change", (e) => { if (e.target.value === "__custom__") document.getElementById("stockCustomCategory").focus(); });
-
-      document.getElementById("resetCatsBtn").addEventListener("click", () => {
-        const d = loadLocal();
-        d.settings.categories = DEFAULT_CATEGORIES.slice();
-        saveAll(d); renderAll(); alert("Default categories reset ho gayi hain.");
-      });
-
       function renderAll() {
         const data = loadLocal();
         const { customers, stock, monthlyReceived, settings } = data;
+        const grace = Number(settings.graceDays) || 0;
         syncUi(settings, customers, stock);
 
         document.getElementById("custStockItem").innerHTML = '<option value="">-- Manual / No Stock Deduct --</option>' +
@@ -590,281 +590,328 @@
         let sumTotal = 0, sumRecv = 0, sumBaqaya = 0, mTotal = 0, overdueCount = 0;
         const monthMap = {}, catMap = {};
         const ensureCat = (k) => (catMap[k || "Uncategorized"] ||= { customers: 0, stockUnits: 0, stockValue: 0, custTotal: 0, baqaya: 0 });
+        const ensureMonth = (k) => (monthMap[k || currentMonth] ||= { customers: 0, target: 0, received: 0, stockValue: 0 });
 
         customers.forEach((c) => {
-          const t = Number(c.total) || 0, r = Math.min(t, Number(c.received) || 0), b = Math.max(0, t - r);
-          const months = Math.max(1, Number(c.months) || 12), mk = c.monthKey || currentMonth;
-          const pm = b > 0 ? Math.round(b / months) : 0;
-          sumTotal += t; sumRecv += r; sumBaqaya += b;
-          if (isOverdue(c, settings.graceDays)) overdueCount++;
-          const mm = (monthMap[mk] ||= { count: 0, mTotal: 0, mRecv: 0, stockVal: 0 });
-          mm.count++; mm.mTotal += pm; if (mk === currentMonth) mTotal += pm;
-          const cm = ensureCat(c.category); cm.customers++; cm.custTotal += t; cm.baqaya += b;
-        });
+          const t = Number(c.total) || 0;
+          const r = Math.min(t, Number(c.received) || 0);
+          const b = Math.max(0, t - r);
+          const m = Math.max(1, Number(c.months) || 12);
+          const qist = Math.round(b / m);
+          const mk = c.monthKey || currentMonth;
 
-        const banner = document.getElementById("overdueBanner");
-        banner.classList.toggle("show", overdueCount > 0);
-        document.getElementById("overdueBannerText").textContent = `${overdueCount} overdue installment account(s) need follow-up.`;
+          sumTotal += t; sumRecv += r; sumBaqaya += b;
+          const cm = ensureCat(c.category);
+          cm.customers += 1; cm.custTotal += t; cm.baqaya += b;
+
+          const mm = ensureMonth(mk);
+          mm.customers += 1; mm.target += qist;
+          if (mk === currentMonth) mTotal += qist;
+          if (isOverdue(c, grace)) overdueCount += 1;
+        });
 
         stock.forEach((s) => {
-          const q = Number(s.qty) || 0, v = q * (Number(s.price) || 0), mk = s.month || currentMonth;
-          const mm = (monthMap[mk] ||= { count: 0, mTotal: 0, mRecv: 0, stockVal: 0 });
-          mm.stockVal += v;
-          const cm = ensureCat(s.category); cm.stockUnits += q; cm.stockValue += v;
+          const q = Number(s.qty) || 0;
+          const p = Number(s.unitPrice) || 0;
+          const val = q * p;
+          const cm = ensureCat(s.category);
+          cm.stockUnits += q; cm.stockValue += val;
+          const mm = ensureMonth(s.month || currentMonth);
+          mm.stockValue += val;
         });
 
-        Object.keys(monthMap).forEach((k) => { monthMap[k].mRecv = Number(monthlyReceived[k]) || 0; });
+        Object.keys(monthlyReceived).forEach((mk) => {
+          const mm = ensureMonth(mk);
+          mm.received = Number(monthlyReceived[mk]) || 0;
+        });
+
         const mRecv = Number(monthlyReceived[currentMonth]) || 0;
+        const mBaq = Math.max(0, mTotal - mRecv);
 
         document.getElementById("sumTotal").textContent = sumTotal.toLocaleString();
         document.getElementById("sumReceived").textContent = sumRecv.toLocaleString();
         document.getElementById("sumBaqaya").textContent = sumBaqaya.toLocaleString();
         document.getElementById("mTotal").textContent = mTotal.toLocaleString();
         document.getElementById("mReceived").textContent = mRecv.toLocaleString();
-        document.getElementById("mBaqaya").textContent = Math.max(0, mTotal - mRecv).toLocaleString();
+        document.getElementById("mBaqaya").textContent = mBaq.toLocaleString();
+
+        const banner = document.getElementById("overdueBanner");
+        banner.classList.toggle("show", overdueCount > 0);
+        document.getElementById("overdueBannerText").textContent = `${overdueCount} overdue installment account(s) detected.`;
 
         const q = searchQuery.trim().toLowerCase();
-        const fCust = customers.map((c, i) => ({ c, i })).filter(({ c }) => {
+        const custRows = customers.map((c, idx) => ({ c, idx })).filter(({ c }) => {
           const t = Number(c.total) || 0, r = Math.min(t, Number(c.received) || 0), b = Math.max(0, t - r);
-          const late = isOverdue(c, settings.graceDays);
-          if (customerFilter !== "ALL" && (c.category || "Uncategorized") !== customerFilter) return false;
+          const late = isOverdue(c, grace);
+          if (customerFilter !== "ALL" && (c.category || "") !== customerFilter) return false;
           if (statusFilter === "OVERDUE" && !late) return false;
           if (statusFilter === "CLEARED" && b > 0) return false;
           if (statusFilter === "ACTIVE" && (b <= 0 || late)) return false;
-          if (q && !`${c.code} ${c.name} ${c.phone} ${c.cnic} ${c.category || ""}`.toLowerCase().includes(q)) return false;
+          if (q) {
+            const hay = `${c.code || ""} ${c.name || ""} ${c.phone || ""} ${c.cnic || ""} ${c.category || ""} ${c.stockName || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
           return true;
         });
 
-        document.getElementById("customersBody").innerHTML = fCust.length ? fCust.map(({ c, i }) => {
-          const t = Number(c.total) || 0, r = Math.min(t, Number(c.received) || 0), b = Math.max(0, t - r), late = isOverdue(c, settings.graceDays);
-          const pct = t > 0 ? Math.min(100, Math.round((r / t) * 100)) : 0;
+        document.getElementById("customersBody").innerHTML = custRows.length ? custRows.map(({ c, idx }) => {
+          const t = Number(c.total) || 0, r = Math.min(t, Number(c.received) || 0), b = Math.max(0, t - r);
+          const pct = t > 0 ? Math.min(100, Math.round((r / t) * 100)) : 100;
+          const late = isOverdue(c, grace);
+          const badge = b <= 0 ? '<span class="badge badge-ok">Cleared</span>' : (late ? '<span class="badge badge-late">Overdue</span>' : '<span class="badge badge-ok">Active</span>');
           return `<tr class="${late ? "overdue" : ""}">
             <td><strong>${esc(c.code)}</strong><span class="meta">${esc(c.name)}</span></td>
-            <td>${esc(c.category || "-")}<span class="meta">${esc(c.stockItem || "Manual")}</span></td>
+            <td>${esc(c.category || "-")}<span class="meta">${esc(c.stockName || "Manual")}</span></td>
             <td>${esc(c.phone)}<span class="meta">${esc(c.cnic)}</span></td>
             <td>${t.toLocaleString()}</td>
             <td>${r.toLocaleString()} (${pct}%)<div class="prog"><i style="width:${pct}%"></i></div></td>
             <td><strong>${b.toLocaleString()}</strong></td>
             <td>Due: ${esc(c.dueDate || "-")}<span class="meta">Next: ${esc(c.nextDueDate || "-")}</span></td>
-            <td>${b <= 0 ? '<span class="badge badge-ok">Cleared</span>' : late ? '<span class="badge badge-late">OVERDUE</span>' : '<span class="badge badge-ok">Active</span>'}</td>
-            <td class="no-print">
-              <button type="button" class="btn btn-sm btn-navy" data-view="${i}">Ledger</button>
-              <button type="button" class="btn btn-sm btn-wa" data-wa="${i}">WA</button>
-              <button type="button" class="btn btn-sm btn-gold" data-pay="${i}" ${b <= 0 ? "disabled" : ""}>Pay</button>
-              <button type="button" class="btn btn-sm btn-danger" data-del-cust="${i}">Del</button>
+            <td>${badge}</td>
+            <td class="no-print" style="white-space:nowrap;">
+              <button type="button" class="btn btn-sm btn-navy" onclick="window.duaCollect(${idx})">+ Qist</button>
+              <button type="button" class="btn btn-sm" onclick="window.duaOpenModal(${idx})">Ledger</button>
+              <a class="btn btn-sm btn-wa" href="${buildWaUrl(c, settings.currency)}" target="_blank" rel="noopener">WA</a>
+              <button type="button" class="btn btn-sm btn-danger" onclick="window.duaDeleteCust(${idx})">Del</button>
             </td>
           </tr>`;
-        }).join("") : '<tr><td colspan="9">Is filter ke mutabiq koi customer record nahi hai.</td></tr>';
+        }).join("") : '<tr><td colspan="9" style="text-align:center; color:#64748b;">No customer records match filter.</td></tr>';
 
-        const fStock = stock.map((s, i) => ({ s, i })).filter(({ s }) => stockFilter === "ALL" || (s.category || "Uncategorized") === stockFilter);
-        document.getElementById("stockBody").innerHTML = fStock.length ? fStock.map(({ s, i }) => {
-          const qv = Number(s.qty) || 0, p = Number(s.price) || 0;
-          return `<tr><td>${esc(s.category)}</td><td>${esc(s.name)}</td><td>${esc(s.serial || "-")}</td><td>${qv}</td><td>${p.toLocaleString()}</td><td>${(qv * p).toLocaleString()}</td><td class="no-print"><button type="button" class="btn btn-sm btn-danger" data-del-stock="${i}">Del</button></td></tr>`;
-        }).join("") : '<tr><td colspan="7">Is category mein stock khali hai.</td></tr>';
+        const stockRows = stock.map((s, idx) => ({ s, idx })).filter(({ s }) => stockFilter === "ALL" || (s.category || "") === stockFilter);
+        document.getElementById("stockBody").innerHTML = stockRows.length ? stockRows.map(({ s, idx }) => {
+          const qty = Number(s.qty) || 0, pr = Number(s.unitPrice) || 0;
+          return `<tr>
+            <td>${esc(s.category || "-")}</td>
+            <td><strong>${esc(s.name)}</strong></td>
+            <td>${esc(s.serial || "-")}</td>
+            <td>${qty}</td>
+            <td>${pr.toLocaleString()}</td>
+            <td><strong>${(qty * pr).toLocaleString()}</strong></td>
+            <td class="no-print"><button type="button" class="btn btn-sm btn-danger" onclick="window.duaDeleteStock(${idx})">Delete</button></td>
+          </tr>`;
+        }).join("") : '<tr><td colspan="7" style="text-align:center; color:#64748b;">No stock items found.</td></tr>';
 
-        const cKeys = Object.keys(catMap).sort();
-        document.getElementById("categorySummaryBody").innerHTML = cKeys.length ? cKeys.map((k) => {
-          const x = catMap[k];
-          return `<tr><td><strong>${esc(k)}</strong></td><td>${x.customers}</td><td>${x.stockUnits}</td><td>${x.stockValue.toLocaleString()}</td><td>${x.custTotal.toLocaleString()}</td><td>${x.baqaya.toLocaleString()}</td></tr>`;
-        }).join("") : '<tr><td colspan="6">Koi category data mojood nahi hai.</td></tr>';
+        document.getElementById("categorySummaryBody").innerHTML = Object.entries(catMap).map(([k, v]) =>
+          `<tr><td><strong>${esc(k)}</strong></td><td>${v.customers}</td><td>${v.stockUnits}</td><td>${v.stockValue.toLocaleString()}</td><td>${v.custTotal.toLocaleString()}</td><td>${v.baqaya.toLocaleString()}</td></tr>`
+        ).join("") || '<tr><td colspan="6">No data.</td></tr>';
 
-        const mKeys = Object.keys(monthMap).sort().reverse();
-        document.getElementById("monthlyBody").innerHTML = mKeys.length ? mKeys.map((k) => {
-          const x = monthMap[k];
-          return `<tr><td><strong>${esc(k)}</strong></td><td>${x.count}</td><td>${x.mTotal.toLocaleString()}</td><td>${x.mRecv.toLocaleString()}</td><td>${Math.max(0, x.mTotal - x.mRecv).toLocaleString()}</td><td>${x.stockVal.toLocaleString()}</td></tr>`;
-        }).join("") : '<tr><td colspan="6">Monthly data mojood nahi hai.</td></tr>';
+        document.getElementById("monthlyBody").innerHTML = Object.keys(monthMap).sort().reverse().map((mk) => {
+          const v = monthMap[mk];
+          const mb = Math.max(0, v.target - v.received);
+          return `<tr><td><strong>${esc(mk)}</strong></td><td>${v.customers}</td><td>${v.target.toLocaleString()}</td><td>${v.received.toLocaleString()}</td><td>${mb.toLocaleString()}</td><td>${v.stockValue.toLocaleString()}</td></tr>`;
+        }).join("") || '<tr><td colspan="6">No data.</td></tr>';
 
-        document.getElementById("customerSummaryBody").innerHTML = customers.length ? customers.map((c) => {
-          const t = Number(c.total) || 0, r = Math.min(t, Number(c.received) || 0);
-          return `<tr><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td>${esc(c.category || "-")}</td><td>${t.toLocaleString()}</td><td>${r.toLocaleString()}</td><td>${Math.max(0, t - r).toLocaleString()}</td><td>${(c.ledger || []).length}</td></tr>`;
-        }).join("") : '<tr><td colspan="7">Summary ke liye koi customer nahi hai.</td></tr>';
+        document.getElementById("customerSummaryBody").innerHTML = customers.map((c) => {
+          const t = Number(c.total) || 0, r = Math.min(t, Number(c.received) || 0), b = Math.max(0, t - r);
+          const cnt = Array.isArray(c.ledger) ? c.ledger.length : 0;
+          return `<tr><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td>${esc(c.category || "-")}</td><td>${t.toLocaleString()}</td><td>${r.toLocaleString()}</td><td>${b.toLocaleString()}</td><td>${cnt}</td></tr>`;
+        }).join("") || '<tr><td colspan="7">No data.</td></tr>';
       }
 
-      document.getElementById("syncNowBtn").addEventListener("click", () => {
-        const local = loadLocal();
-        if (local.customers.length || local.stock.length) {
-          pushCloud(local);
-        } else {
-          pullCloud(true);
-        }
-      });
-      document.getElementById("custSearchInput").addEventListener("input", (e) => { searchQuery = e.target.value; renderAll(); });
-      document.getElementById("custStatusFilter").addEventListener("change", (e) => { statusFilter = e.target.value; renderAll(); });
-      document.getElementById("customerCatFilter").addEventListener("change", (e) => { customerFilter = e.target.value; renderAll(); });
-      document.getElementById("stockCatFilter").addEventListener("change", (e) => { stockFilter = e.target.value; renderAll(); });
-      document.getElementById("showOverdueBtn").addEventListener("click", () => {
-        statusFilter = "OVERDUE"; document.getElementById("custStatusFilter").value = "OVERDUE"; setTab("customers"); renderAll();
-      });
-
-      document.getElementById("customerForm").addEventListener("submit", (e) => {
+      document.getElementById("customerForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const data = loadLocal();
-        const category = resolveCategory(data, "custCategory", "custCustomCategory");
-        const sIdx = document.getElementById("custStockItem").value;
-        let soldItem = "";
-        if (sIdx !== "") {
-          const item = data.stock[Number(sIdx)];
-          if (item) {
-            if ((Number(item.qty) || 0) <= 0) { alert("Is item ka stock 0 hai."); return; }
-            item.qty = Number(item.qty) - 1;
-            soldItem = item.name;
+        const d = loadLocal();
+        const cat = resolveCategory(d, "custCategory", "custCustomCategory");
+        const stockIdxRaw = document.getElementById("custStockItem").value;
+        let stockName = "";
+        if (stockIdxRaw !== "") {
+          const si = Number(stockIdxRaw);
+          if (d.stock[si]) {
+            stockName = d.stock[si].name;
+            d.stock[si].qty = Math.max(0, (Number(d.stock[si].qty) || 0) - 1);
           }
         }
         const total = Number(document.getElementById("custTotal").value) || 0;
-        const advance = Number(document.getElementById("custAdvance").value) || 0;
+        const adv = Number(document.getElementById("custAdvance").value) || 0;
+        const months = Math.max(1, Number(document.getElementById("custMonths").value) || 12);
         const mk = document.getElementById("custMonthKey").value || currentMonth;
-        data.customers.unshift({
+
+        d.customers.unshift({
           code: document.getElementById("custCode").value.trim(),
           name: document.getElementById("custName").value.trim(),
           phone: document.getElementById("custPhone").value.trim(),
           cnic: document.getElementById("custCnic").value.trim(),
-          category, stockItem: soldItem,
-          months: Math.max(1, Number(document.getElementById("custMonths").value) || 12),
-          total, received: advance,
-          dueDate: document.getElementById("custDueDate").value,
-          nextDueDate: document.getElementById("custNextDue").value,
+          category: cat,
+          stockName,
+          months,
+          total,
+          received: Math.min(total, adv),
+          dueDate: document.getElementById("custDueDate").value || todayIso,
+          nextDueDate: document.getElementById("custNextDue").value || addMonthsIso(todayIso, 1),
           monthKey: mk,
-          witness1: { name: document.getElementById("w1Name").value.trim(), phone: document.getElementById("w1Phone").value.trim(), cnic: document.getElementById("w1Cnic").value.trim() },
-          witness2: { name: document.getElementById("w2Name").value.trim(), phone: document.getElementById("w2Phone").value.trim(), cnic: document.getElementById("w2Cnic").value.trim() },
-          ledger: advance > 0 ? [{ date: todayIso, note: "Advance / Down Payment", amount: advance }] : []
+          guarantor1: { name: document.getElementById("w1Name").value.trim(), phone: document.getElementById("w1Phone").value.trim(), cnic: document.getElementById("w1Cnic").value.trim() },
+          guarantor2: { name: document.getElementById("w2Name").value.trim(), phone: document.getElementById("w2Phone").value.trim(), cnic: document.getElementById("w2Cnic").value.trim() },
+          ledger: adv > 0 ? [{ date: todayIso, note: "Advance / Downpayment", amount: adv }] : []
         });
-        if (advance > 0) data.monthlyReceived[mk] = (Number(data.monthlyReceived[mk]) || 0) + advance;
-        saveAll(data); e.target.reset(); document.getElementById("custCustomCategory").value = "";
-        custMonthEl.value = currentMonth; document.getElementById("custMonths").value = "12";
-        updateEstQist(); renderAll();
+        if (adv > 0) d.monthlyReceived[mk] = (Number(d.monthlyReceived[mk]) || 0) + adv;
+
+        await saveAll(d);
+        renderAll();
+        e.target.reset();
+        document.getElementById("custMonthKey").value = currentMonth;
+        document.getElementById("custDueDate").value = todayIso;
+        document.getElementById("custNextDue").value = addMonthsIso(todayIso, 1);
+        updateEstQist();
       });
 
-      document.getElementById("stockForm").addEventListener("submit", (e) => {
+      document.getElementById("stockForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const data = loadLocal();
-        const category = resolveCategory(data, "stockCat", "stockCustomCategory");
-        data.stock.push({
-          category,
+        const d = loadLocal();
+        const cat = resolveCategory(d, "stockCat", "stockCustomCategory");
+        d.stock.push({
+          category: cat,
           name: document.getElementById("stockName").value.trim(),
           serial: document.getElementById("stockSerial").value.trim(),
           qty: Number(document.getElementById("stockQty").value) || 0,
-          price: Number(document.getElementById("stockPrice").value) || 0,
+          unitPrice: Number(document.getElementById("stockPrice").value) || 0,
           month: document.getElementById("stockMonth").value || currentMonth
         });
-        saveAll(data); e.target.reset(); document.getElementById("stockCustomCategory").value = "";
-        stockMonthEl.value = currentMonth; renderAll();
+        await saveAll(d);
+        renderAll();
+        e.target.reset();
+        document.getElementById("stockMonth").value = currentMonth;
       });
 
-      document.getElementById("settingsForm").addEventListener("submit", (e) => {
+      document.getElementById("settingsForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const data = loadLocal();
-        const cats = document.getElementById("setCategories").value.split(",").map((s) => s.trim()).filter(Boolean);
-        data.settings = {
+        const d = loadLocal();
+        const cats = document.getElementById("setCategories").value.split(",").map((x) => x.trim()).filter(Boolean);
+        d.settings = {
           shopName: document.getElementById("setShopName").value.trim() || "DUA AUTOS — Executive Showroom Suite",
           phone: document.getElementById("setPhone").value.trim() || "0325-0000000",
           currency: document.getElementById("setCurrency").value.trim() || "PKR",
           graceDays: Math.max(0, Number(document.getElementById("setGraceDays").value) || 0),
           categories: cats.length ? cats : DEFAULT_CATEGORIES.slice()
         };
-        saveAll(data); renderAll(); alert("Settings save ho gayi hain.");
+        await saveAll(d);
+        renderAll();
+        alert("Settings saved & synced.");
       });
 
-      function openLedger(idx) {
-        const c = loadLocal().customers[idx];
+      window.duaCollect = async function (idx) {
+        const d = loadLocal();
+        const c = d.customers[idx];
+        if (!c) return;
+        const baq = Math.max(0, (Number(c.total) || 0) - (Number(c.received) || 0));
+        if (baq <= 0) { alert("Account already cleared."); return; }
+        const inp = prompt(`Enter installment amount for ${c.name} (Baqaya: ${baq.toLocaleString()}):`, String(baq));
+        if (inp === null) return;
+        const amt = Number(inp);
+        if (!amt || amt <= 0) { alert("Valid amount enter karein."); return; }
+        const applied = Math.min(baq, amt);
+        c.received = (Number(c.received) || 0) + applied;
+        c.nextDueDate = addMonthsIso(c.nextDueDate || todayIso, 1);
+        c.ledger = Array.isArray(c.ledger) ? c.ledger : [];
+        c.ledger.push({ date: todayIso, note: "Installment Received", amount: applied });
+        const mk = c.monthKey || currentMonth;
+        d.monthlyReceived[mk] = (Number(d.monthlyReceived[mk]) || 0) + applied;
+        await saveAll(d);
+        renderAll();
+      };
+
+      window.duaDeleteCust = async function (idx) {
+        const d = loadLocal();
+        if (!d.customers[idx] || !confirm("Delete this customer record?")) return;
+        d.customers.splice(idx, 1);
+        await saveAll(d);
+        renderAll();
+      };
+
+      window.duaDeleteStock = async function (idx) {
+        const d = loadLocal();
+        if (!d.stock[idx] || !confirm("Delete this stock item?")) return;
+        d.stock.splice(idx, 1);
+        await saveAll(d);
+        renderAll();
+      };
+
+      window.duaOpenModal = function (idx) {
+        const d = loadLocal();
+        const c = d.customers[idx];
         if (!c) return;
         activeModalIdx = idx;
-        const t = Number(c.total) || 0, r = Math.min(t, Number(c.received) || 0), b = Math.max(0, t - r);
         document.getElementById("modalTitle").textContent = `${c.code} — ${c.name}`;
+        const g1 = c.guarantor1 || {}, g2 = c.guarantor2 || {};
         document.getElementById("modalGrid").innerHTML = `
-          <div class="detail-box"><strong>Customer</strong><br>${esc(c.name)} (${esc(c.code)})<br>${esc(c.phone)}<br>${esc(c.cnic)}</div>
-          <div class="detail-box"><strong>Account</strong><br>${esc(c.category || "-")}<br>Total: ${t.toLocaleString()} | Recv: ${r.toLocaleString()}<br>Baqaya: ${b.toLocaleString()}</div>
-          <div class="detail-box"><strong>Guarantor 1</strong><br>${esc(c.witness1 && c.witness1.name)}<br>${esc(c.witness1 && c.witness1.phone)}<br>${esc(c.witness1 && c.witness1.cnic)}</div>
-          <div class="detail-box"><strong>Guarantor 2</strong><br>${esc(c.witness2 && c.witness2.name)}<br>${esc(c.witness2 && c.witness2.phone)}<br>${esc(c.witness2 && c.witness2.cnic)}</div>
+          <div class="detail-box"><strong>Customer</strong><br>${esc(c.phone)} • ${esc(c.cnic)}<br>Category: ${esc(c.category || "-")}</div>
+          <div class="detail-box"><strong>Guarantor 1</strong><br>${esc(g1.name || "-")} • ${esc(g1.phone || "-")}<br>${esc(g1.cnic || "-")}</div>
+          <div class="detail-box"><strong>Guarantor 2</strong><br>${esc(g2.name || "-")} • ${esc(g2.phone || "-")}<br>${esc(g2.cnic || "-")}</div>
         `;
-        document.getElementById("modalLedgerBody").innerHTML = (c.ledger || []).length
-          ? c.ledger.map((l) => `<tr><td>${esc(l.date)}</td><td>${esc(l.note)}</td><td>${Number(l.amount || 0).toLocaleString()}</td></tr>`).join("")
-          : '<tr><td colspan="3">Koi entry nahi hai.</td></tr>';
+        const rows = Array.isArray(c.ledger) ? c.ledger : [];
+        document.getElementById("modalLedgerBody").innerHTML = rows.length
+          ? rows.map((r) => `<tr><td>${esc(r.date)}</td><td>${esc(r.note)}</td><td>${(Number(r.amount) || 0).toLocaleString()}</td></tr>`).join("")
+          : '<tr><td colspan="3">No ledger entries yet.</td></tr>';
         document.getElementById("detailModal").classList.add("open");
-      }
+      };
 
-      document.getElementById("customersBody").addEventListener("click", (e) => {
-        const data = loadLocal();
-        const wa = e.target.closest("button[data-wa]");
-        if (wa) { const c = data.customers[Number(wa.dataset.wa)]; if (c) window.open(buildWaUrl(c, data.settings.currency), "_blank", "noopener,noreferrer"); return; }
-        const vw = e.target.closest("button[data-view]");
-        if (vw) { openLedger(Number(vw.dataset.view)); return; }
-        const pay = e.target.closest("button[data-pay]");
-        if (pay) {
-          const idx = Number(pay.dataset.pay), c = data.customers[idx];
-          if (!c) return;
-          const b = Math.max(0, (Number(c.total) || 0) - (Number(c.received) || 0));
-          const amt = Number(prompt("Kitni payment vasool hui?", String(b)));
-          if (!Number.isFinite(amt) || amt <= 0) return;
-          c.received = Math.min(Number(c.total) || 0, (Number(c.received) || 0) + amt);
-          c.dueDate = c.nextDueDate || todayIso; c.nextDueDate = addMonthsIso(c.dueDate, 1);
-          c.ledger = Array.isArray(c.ledger) ? c.ledger : [];
-          c.ledger.unshift({ date: todayIso, note: "Installment Payment", amount: amt });
-          const mk = c.monthKey || currentMonth;
-          data.monthlyReceived[mk] = (Number(data.monthlyReceived[mk]) || 0) + amt;
-          saveAll(data); renderAll(); return;
-        }
-        const del = e.target.closest("button[data-del-cust]");
-        if (del) { data.customers.splice(Number(del.dataset.delCust), 1); saveAll(data); renderAll(); }
+      document.getElementById("closeModalBtn").addEventListener("click", () => document.getElementById("detailModal").classList.remove("open"));
+      document.getElementById("modalPrintBtn").addEventListener("click", () => window.print());
+      document.getElementById("modalWaBtn").addEventListener("click", () => {
+        if (activeModalIdx === null) return;
+        const d = loadLocal();
+        const c = d.customers[activeModalIdx];
+        if (c) window.open(buildWaUrl(c, d.settings.currency), "_blank", "noopener");
       });
 
-      document.getElementById("stockBody").addEventListener("click", (e) => {
-        const del = e.target.closest("button[data-del-stock]");
-        if (!del) return;
-        const data = loadLocal();
-        data.stock.splice(Number(del.dataset.delStock), 1);
-        saveAll(data); renderAll();
+      document.getElementById("custSearchInput").addEventListener("input", (e) => { searchQuery = e.target.value; renderAll(); });
+      document.getElementById("custStatusFilter").addEventListener("change", (e) => { statusFilter = e.target.value; renderAll(); });
+      document.getElementById("customerCatFilter").addEventListener("change", (e) => { customerFilter = e.target.value; renderAll(); });
+      document.getElementById("stockCatFilter").addEventListener("change", (e) => { stockFilter = e.target.value; renderAll(); });
+      document.getElementById("showOverdueBtn").addEventListener("click", () => {
+        statusFilter = "OVERDUE";
+        document.getElementById("custStatusFilter").value = "OVERDUE";
+        renderAll();
+      });
+
+      document.getElementById("syncNowBtn").addEventListener("click", async () => {
+        const d = loadLocal();
+        if (!d.updatedAt) d.updatedAt = Date.now();
+        saveLocal(d);
+        const ok = await pushCloud(d);
+        alert(ok ? "Data Firebase mein sync ho gaya." : "Cloud sync fail hua; Firebase rules/internet check karein.");
       });
 
       document.getElementById("printPageBtn").addEventListener("click", () => window.print());
-      document.getElementById("modalPrintBtn").addEventListener("click", () => {
-        const data = loadLocal(), c = data.customers[activeModalIdx];
-        if (!c) return;
-        const t = Number(c.total) || 0, r = Math.min(t, Number(c.received) || 0), b = Math.max(0, t - r), cur = data.settings.currency;
-        const win = window.open("", "_blank", "width=640,height=700");
-        if (!win) return;
-        win.document.write(`<html><body style="font-family:Arial;padding:24px"><h2>${esc(data.settings.shopName)}</h2><p><strong>${esc(c.code)}</strong> — ${esc(c.name)} (${esc(c.category || "-")})</p><p>Total: ${cur} ${t.toLocaleString()} | Recv: ${cur} ${r.toLocaleString()} | Baqaya: ${cur} ${b.toLocaleString()}</p><script>window.print();<\/script></body></html>`);
-        win.document.close();
-      });
-      document.getElementById("modalWaBtn").addEventListener("click", () => {
-        const data = loadLocal(), c = data.customers[activeModalIdx];
-        if (c) window.open(buildWaUrl(c, data.settings.currency), "_blank", "noopener,noreferrer");
-      });
-      document.getElementById("closeModalBtn").addEventListener("click", () => { document.getElementById("detailModal").classList.remove("open"); activeModalIdx = null; });
-
       document.getElementById("exportJsonBtn").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(loadLocal(), null, 2)], { type: "application/json" });
         const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([JSON.stringify(loadLocal(), null, 2)], { type: "application/json" }));
-        a.download = "dua-autos-backup.json";
+        a.href = URL.createObjectURL(blob);
+        a.download = `dua-autos-backup-${todayIso}.json`;
         a.click();
       });
-      document.getElementById("importJsonInput").addEventListener("change", (e) => {
-        const f = e.target.files && e.target.files[0];
-        if (!f) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const p = JSON.parse(String(reader.result || "{}")), cur = loadLocal();
-            const merged = normalizePayload({
-              customers: Array.isArray(p.customers) ? p.customers : cur.customers,
-              stock: Array.isArray(p.stock) ? p.stock : cur.stock,
-              monthlyReceived: p.monthlyReceived && typeof p.monthlyReceived === "object" ? p.monthlyReceived : cur.monthlyReceived,
-              settings: Object.assign({}, cur.settings, p.settings && typeof p.settings === "object" ? p.settings : {})
-            });
-            saveAll(merged); renderAll();
-          } catch (err) { alert("Invalid JSON file."); }
-        };
-        reader.readAsText(f);
+
+      document.getElementById("importJsonInput").addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const parsed = normalizePayload(JSON.parse(await file.text()));
+          await saveAll(parsed);
+          renderAll();
+          alert("Backup imported & synced.");
+        } catch (err) {
+          alert("Invalid JSON file.");
+        }
         e.target.value = "";
       });
+
       document.getElementById("logoutBtn").addEventListener("click", () => {
-        localStorage.removeItem("duaAutosLoggedIn");
-        window.location.replace("index.html");
+        try { localStorage.removeItem("duaAutosLoggedIn"); } catch (e) {}
+        window.location.href = "index.html";
       });
 
-      updateEstQist();
+      document.getElementById("custCategory").addEventListener("change", (e) => { if (e.target.value === "__custom__") document.getElementById("custCustomCategory").focus(); });
+      document.getElementById("stockCat").addEventListener("change", (e) => { if (e.target.value === "__custom__") document.getElementById("stockCustomCategory").focus(); });
+      document.getElementById("resetCatsBtn").addEventListener("click", async () => {
+        const d = loadLocal();
+        d.settings.categories = DEFAULT_CATEGORIES.slice();
+        await saveAll(d);
+        renderAll();
+        alert("Default categories reset ho gayi hain.");
+      });
+
       renderAll();
+      updateEstQist();
       pullCloud(false);
-      setInterval(() => pullCloud(false), 30000);
     })();
   </script>
 </body>

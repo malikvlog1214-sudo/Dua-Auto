@@ -33,117 +33,61 @@
       line-height: 1.45;
     }
 
-    /* Top Header + Top Tabs */
     .top-shell {
-      position: sticky;
-      top: 0;
-      z-index: 30;
+      position: sticky; top: 0; z-index: 30;
       background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
-      color: #fff;
-      box-shadow: 0 8px 24px rgba(15, 35, 66, 0.18);
+      color: #fff; box-shadow: 0 8px 24px rgba(15, 35, 66, 0.18);
     }
-    .header-inner {
-      max-width: 1380px;
-      margin: 0 auto;
-      padding: 14px 24px 0;
-    }
-    .brand-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding-bottom: 12px;
-    }
+    .header-inner { max-width: 1380px; margin: 0 auto; padding: 14px 24px 0; }
+    .brand-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; }
     .brand-left { display: flex; align-items: center; gap: 12px; }
     .brand-badge {
       width: 42px; height: 42px; border-radius: 12px;
       background: linear-gradient(135deg, #e2be52, var(--gold));
-      color: var(--navy); font-weight: 900; font-size: 16px;
-      display: grid; place-items: center;
+      color: var(--navy); font-weight: 900; font-size: 16px; display: grid; place-items: center;
     }
-    .brand-left h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: 0.2px; }
+    .brand-left h1 { margin: 0; font-size: 18px; font-weight: 800; }
     .brand-left p { margin: 2px 0 0; font-size: 12px; color: #cbd5e1; }
-    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-    .tabs-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      border-top: 1px solid rgba(255,255,255,0.12);
-      padding-top: 10px;
+    .sync-pill {
+      font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 999px;
+      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22); color: #fff;
     }
+    .sync-pill.ok { background: rgba(21, 128, 61, 0.25); border-color: #86efac; }
+    .sync-pill.warn { background: rgba(220, 38, 38, 0.25); border-color: #fca5a5; }
+
+    .tabs-strip { display: flex; flex-wrap: wrap; gap: 6px; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 10px; }
     .tab-btn {
-      border: none;
-      background: rgba(255,255,255,0.08);
-      color: #e2e8f0;
-      padding: 10px 16px;
-      border-radius: 10px 10px 0 0;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: 0.15s ease;
+      border: none; background: rgba(255,255,255,0.08); color: #e2e8f0;
+      padding: 10px 16px; border-radius: 10px 10px 0 0; font-size: 13px; font-weight: 700; cursor: pointer;
     }
-    .tab-btn:hover { background: rgba(255,255,255,0.16); color: #fff; }
-    .tab-btn.active {
-      background: var(--bg);
-      color: var(--navy);
-      box-shadow: 0 -2px 0 var(--gold) inset;
-    }
+    .tab-btn.active { background: var(--bg); color: var(--navy); box-shadow: 0 -2px 0 var(--gold) inset; }
 
-    /* Container */
     .container { max-width: 1380px; margin: 0 auto; padding: 20px 24px 42px; }
 
     .alert-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      background: var(--danger-soft);
-      border: 1px solid #fecaca;
-      border-left: 5px solid var(--danger);
-      color: #7f1d1d;
-      padding: 12px 16px;
-      border-radius: 12px;
-      margin-bottom: 18px;
-      font-size: 13.5px;
-      font-weight: 600;
+      display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      background: var(--danger-soft); border: 1px solid #fecaca; border-left: 5px solid var(--danger);
+      color: #7f1d1d; padding: 12px 16px; border-radius: 12px; margin-bottom: 18px; font-size: 13.5px; font-weight: 600;
     }
     .alert-banner.show { display: flex; }
 
-    /* KPIs */
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 18px; }
     .kpi {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 15px 17px;
-      box-shadow: var(--shadow);
-      border-top: 3px solid var(--navy-2);
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 15px 17px; box-shadow: var(--shadow); border-top: 3px solid var(--navy-2);
     }
     .kpi.gold { border-top-color: var(--gold); }
     .kpi.danger { border-top-color: var(--danger); }
-    .kpi span { font-size: 11.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi span { font-size: 11.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
     .kpi strong { display: block; font-size: 23px; font-weight: 800; margin-top: 5px; font-variant-numeric: tabular-nums; }
 
-    /* Cards & Forms */
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      box-shadow: var(--shadow);
-      margin-bottom: 18px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; box-shadow: var(--shadow); margin-bottom: 18px;
     }
-    .card-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
+    .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
     .card-head h2 { margin: 0; font-size: 16px; font-weight: 800; color: var(--navy); }
     .sec-label {
       font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
@@ -157,46 +101,27 @@
     }
     input:focus, select:focus { border-color: var(--navy-2); background: #fff; box-shadow: 0 0 0 3px rgba(27, 54, 93, 0.12); }
     .custom-cat { margin-top: 6px; }
-    .calc-pill {
-      background: var(--gold-soft); border: 1px solid #f0dc98; color: #785506;
-      padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 700;
-    }
+    .calc-pill { background: var(--gold-soft); border: 1px solid #f0dc98; color: #785506; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; }
 
-    /* Buttons */
     .btn {
-      border: 1px solid rgba(255,255,255,0.22);
-      background: rgba(255,255,255,0.12);
-      color: #fff;
-      padding: 8px 13px;
-      border-radius: 9px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+      border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.12); color: #fff;
+      padding: 8px 13px; border-radius: 9px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
     }
     .btn:hover { background: rgba(255,255,255,0.2); }
     .card .btn, .modal-card .btn { border-color: var(--border); background: #fff; color: var(--text); }
-    .card .btn:hover, .modal-card .btn:hover { background: var(--surface-2); }
     .btn-navy { background: var(--navy) !important; border-color: var(--navy) !important; color: #fff !important; }
-    .btn-navy:hover { background: var(--navy-2) !important; }
     .btn-gold { background: var(--gold) !important; border-color: var(--gold) !important; color: #fff !important; }
     .btn-wa { background: var(--wa) !important; border-color: var(--wa) !important; color: #fff !important; }
     .btn-danger { border-color: #fecaca !important; color: var(--danger) !important; background: #fff !important; }
     .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
 
-    /* Filters */
     .toolbar-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .toolbar-filters input, .toolbar-filters select { width: auto; min-width: 170px; padding: 8px 11px; font-size: 13px; }
 
-    /* Tables */
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th {
-      background: #f1f5f9; color: #334155; font-size: 11px; text-transform: uppercase;
-      letter-spacing: 0.4px; text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border); white-space: nowrap;
-    }
+    th { background: #f1f5f9; color: #334155; font-size: 11px; text-transform: uppercase; text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
     td { padding: 11px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: top; font-variant-numeric: tabular-nums; }
     tr.overdue { background: var(--danger-soft); color: #7f1d1d; }
     tr.overdue td:first-child { border-left: 4px solid var(--danger); }
@@ -207,18 +132,13 @@
     .badge-ok { background: var(--success-soft); color: var(--success); }
     .badge-late { background: var(--danger); color: #fff; }
 
-    /* Modal */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.6); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60; }
     .modal-backdrop.open { display: flex; }
     .modal-card { background: #fff; border-radius: 16px; max-width: 820px; width: 100%; max-height: 86vh; overflow: auto; padding: 22px; }
     .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 14px; font-size: 13px; }
     .detail-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
 
-    @media print {
-      .top-shell, .alert-banner, .no-print { display: none !important; }
-      body { background: #fff; }
-      .card { box-shadow: none; border: 1px solid #cbd5e1; }
-    }
+    @media print { .top-shell, .alert-banner, .no-print { display: none !important; } body { background: #fff; } }
   </style>
 </head>
 <body>
@@ -233,6 +153,8 @@
           </div>
         </div>
         <div class="header-actions no-print">
+          <span class="sync-pill" id="syncStatus">Cloud: Pending</span>
+          <button type="button" id="syncNowBtn" class="btn">Sync Now</button>
           <button type="button" id="printPageBtn" class="btn">Print</button>
           <button type="button" id="exportJsonBtn" class="btn">Export JSON</button>
           <label for="importJsonInput" class="btn" style="cursor:pointer;">Import JSON</label>
@@ -457,6 +379,9 @@
 
   <script>
     (function () {
+      const FIREBASE_DB_URL = "https://dua-autos-erp-default-rtdb.firebaseio.com";
+      const CLOUD_PATH = "/dua_autos_portal_v3.json";
+
       const STORAGE_KEY = "dua_autos_portal_v3";
       const DEFAULT_CATEGORIES = [
         "Honda 70 Bike", "Motorcycle", "Heavy Bike", "Scooty", "Rickshaw", "Loader Rickshaw",
@@ -473,6 +398,12 @@
       let stockFilter = "ALL";
 
       try { if (localStorage.getItem("duaAutosLoggedIn") !== "true") localStorage.setItem("duaAutosLoggedIn", "true"); } catch (e) {}
+
+      function setSyncPill(text, cls) {
+        const el = document.getElementById("syncStatus");
+        el.textContent = text;
+        el.className = "sync-pill" + (cls ? " " + cls : "");
+      }
 
       function setTab(t) {
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === t));
@@ -493,32 +424,85 @@
         const t = Number(document.getElementById("custTotal").value) || 0;
         const a = Number(document.getElementById("custAdvance").value) || 0;
         const m = Math.max(1, Number(document.getElementById("custMonths").value) || 12);
-        const bal = Math.max(0, t - a);
-        document.getElementById("estMonthlyBox").textContent = `Est. Monthly Qist: ${Math.round(bal / m).toLocaleString()}`;
+        document.getElementById("estMonthlyBox").textContent = `Est. Monthly Qist: ${Math.round(Math.max(0, t - a) / m).toLocaleString()}`;
       }
       ["custTotal", "custAdvance", "custMonths"].forEach((id) => document.getElementById(id).addEventListener("input", updateEstQist));
 
-      function loadData() {
+      function normalizePayload(p) {
+        const obj = p && typeof p === "object" ? p : {};
+        const rawCats = obj.settings && Array.isArray(obj.settings.categories) ? obj.settings.categories : DEFAULT_CATEGORIES;
+        const cleanCats = rawCats.map((x) => String(x || "").trim()).filter(Boolean);
+        return {
+          updatedAt: Number(obj.updatedAt) || 0,
+          customers: Array.isArray(obj.customers) ? obj.customers : [],
+          stock: Array.isArray(obj.stock) ? obj.stock : [],
+          monthlyReceived: obj.monthlyReceived && typeof obj.monthlyReceived === "object" ? obj.monthlyReceived : {},
+          settings: Object.assign(
+            { shopName: "DUA AUTOS — Executive Showroom Suite", phone: "0325-0000000", currency: "PKR", graceDays: 0 },
+            obj.settings && typeof obj.settings === "object" ? obj.settings : {},
+            { categories: cleanCats.length ? cleanCats : DEFAULT_CATEGORIES.slice() }
+          )
+        };
+      }
+
+      function loadLocal() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          const p = raw ? JSON.parse(raw) : {};
-          const rawCats = p && p.settings && Array.isArray(p.settings.categories) ? p.settings.categories : DEFAULT_CATEGORIES;
-          const cleanCats = rawCats.map((x) => String(x || "").trim()).filter(Boolean);
-          return {
-            customers: Array.isArray(p.customers) ? p.customers : [],
-            stock: Array.isArray(p.stock) ? p.stock : [],
-            monthlyReceived: p.monthlyReceived && typeof p.monthlyReceived === "object" ? p.monthlyReceived : {},
-            settings: Object.assign(
-              { shopName: "DUA AUTOS — Executive Showroom Suite", phone: "0325-0000000", currency: "PKR", graceDays: 0 },
-              p.settings && typeof p.settings === "object" ? p.settings : {},
-              { categories: cleanCats.length ? cleanCats : DEFAULT_CATEGORIES.slice() }
-            )
-          };
+          return normalizePayload(raw ? JSON.parse(raw) : {});
         } catch (e) {
-          return { customers: [], stock: [], monthlyReceived: {}, settings: { shopName: "DUA AUTOS — Executive Showroom Suite", phone: "0325-0000000", currency: "PKR", graceDays: 0, categories: DEFAULT_CATEGORIES.slice() } };
+          return normalizePayload({});
         }
       }
-      function saveData(d) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); } catch (e) {} }
+
+      function saveLocal(d) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); } catch (e) {}
+      }
+
+      async function pushCloud(d) {
+        if (!FIREBASE_DB_URL) { setSyncPill("Cloud: Local Only", "warn"); return; }
+        try {
+          setSyncPill("Cloud: Saving...", "");
+          const res = await fetch(FIREBASE_DB_URL.replace(/\/+$/, "") + CLOUD_PATH, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(d)
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          setSyncPill("Cloud: Synced", "ok");
+        } catch (e) {
+          setSyncPill("Cloud: Offline", "warn");
+        }
+      }
+
+      async function pullCloud(forceOverwrite) {
+        if (!FIREBASE_DB_URL) { setSyncPill("Cloud: Add URL", "warn"); return; }
+        try {
+          const res = await fetch(FIREBASE_DB_URL.replace(/\/+$/, "") + CLOUD_PATH, { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const remoteRaw = await res.json();
+          const local = loadLocal();
+          if (!remoteRaw) {
+            if (local.customers.length || local.stock.length) await pushCloud(local);
+            setSyncPill("Cloud: Ready", "ok");
+            return;
+          }
+          const remote = normalizePayload(remoteRaw);
+          if (forceOverwrite || remote.updatedAt >= local.updatedAt) {
+            saveLocal(remote);
+            renderAll();
+          }
+          setSyncPill("Cloud: Synced", "ok");
+        } catch (e) {
+          setSyncPill("Cloud: Offline", "warn");
+        }
+      }
+
+      function saveAll(d) {
+        d.updatedAt = Date.now();
+        saveLocal(d);
+        pushCloud(d);
+      }
+
       function esc(v) { return String(v || "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
       function addMonthsIso(d, m) {
         const b = d ? new Date(d + "T00:00:00") : new Date();
@@ -590,13 +574,13 @@
       document.getElementById("stockCat").addEventListener("change", (e) => { if (e.target.value === "__custom__") document.getElementById("stockCustomCategory").focus(); });
 
       document.getElementById("resetCatsBtn").addEventListener("click", () => {
-        const d = loadData();
+        const d = loadLocal();
         d.settings.categories = DEFAULT_CATEGORIES.slice();
-        saveData(d); renderAll(); alert("Default categories reset ho gayi hain.");
+        saveAll(d); renderAll(); alert("Default categories reset ho gayi hain.");
       });
 
       function renderAll() {
-        const data = loadData();
+        const data = loadLocal();
         const { customers, stock, monthlyReceived, settings } = data;
         syncUi(settings, customers, stock);
 
@@ -647,10 +631,7 @@
           if (statusFilter === "OVERDUE" && !late) return false;
           if (statusFilter === "CLEARED" && b > 0) return false;
           if (statusFilter === "ACTIVE" && (b <= 0 || late)) return false;
-          if (q) {
-            const hay = `${c.code} ${c.name} ${c.phone} ${c.cnic} ${c.category || ""}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
+          if (q && !`${c.code} ${c.name} ${c.phone} ${c.cnic} ${c.category || ""}`.toLowerCase().includes(q)) return false;
           return true;
         });
 
@@ -699,20 +680,25 @@
         }).join("") : '<tr><td colspan="7">Summary ke liye koi customer nahi hai.</td></tr>';
       }
 
+      document.getElementById("syncNowBtn").addEventListener("click", () => {
+        const local = loadLocal();
+        if (local.customers.length || local.stock.length) {
+          pushCloud(local);
+        } else {
+          pullCloud(true);
+        }
+      });
       document.getElementById("custSearchInput").addEventListener("input", (e) => { searchQuery = e.target.value; renderAll(); });
       document.getElementById("custStatusFilter").addEventListener("change", (e) => { statusFilter = e.target.value; renderAll(); });
       document.getElementById("customerCatFilter").addEventListener("change", (e) => { customerFilter = e.target.value; renderAll(); });
       document.getElementById("stockCatFilter").addEventListener("change", (e) => { stockFilter = e.target.value; renderAll(); });
       document.getElementById("showOverdueBtn").addEventListener("click", () => {
-        statusFilter = "OVERDUE";
-        document.getElementById("custStatusFilter").value = "OVERDUE";
-        setTab("customers");
-        renderAll();
+        statusFilter = "OVERDUE"; document.getElementById("custStatusFilter").value = "OVERDUE"; setTab("customers"); renderAll();
       });
 
       document.getElementById("customerForm").addEventListener("submit", (e) => {
         e.preventDefault();
-        const data = loadData();
+        const data = loadLocal();
         const category = resolveCategory(data, "custCategory", "custCustomCategory");
         const sIdx = document.getElementById("custStockItem").value;
         let soldItem = "";
@@ -743,18 +729,14 @@
           ledger: advance > 0 ? [{ date: todayIso, note: "Advance / Down Payment", amount: advance }] : []
         });
         if (advance > 0) data.monthlyReceived[mk] = (Number(data.monthlyReceived[mk]) || 0) + advance;
-        saveData(data);
-        e.target.reset();
-        document.getElementById("custCustomCategory").value = "";
-        custMonthEl.value = currentMonth;
-        document.getElementById("custMonths").value = "12";
-        updateEstQist();
-        renderAll();
+        saveAll(data); e.target.reset(); document.getElementById("custCustomCategory").value = "";
+        custMonthEl.value = currentMonth; document.getElementById("custMonths").value = "12";
+        updateEstQist(); renderAll();
       });
 
       document.getElementById("stockForm").addEventListener("submit", (e) => {
         e.preventDefault();
-        const data = loadData();
+        const data = loadLocal();
         const category = resolveCategory(data, "stockCat", "stockCustomCategory");
         data.stock.push({
           category,
@@ -764,16 +746,13 @@
           price: Number(document.getElementById("stockPrice").value) || 0,
           month: document.getElementById("stockMonth").value || currentMonth
         });
-        saveData(data);
-        e.target.reset();
-        document.getElementById("stockCustomCategory").value = "";
-        stockMonthEl.value = currentMonth;
-        renderAll();
+        saveAll(data); e.target.reset(); document.getElementById("stockCustomCategory").value = "";
+        stockMonthEl.value = currentMonth; renderAll();
       });
 
       document.getElementById("settingsForm").addEventListener("submit", (e) => {
         e.preventDefault();
-        const data = loadData();
+        const data = loadLocal();
         const cats = document.getElementById("setCategories").value.split(",").map((s) => s.trim()).filter(Boolean);
         data.settings = {
           shopName: document.getElementById("setShopName").value.trim() || "DUA AUTOS — Executive Showroom Suite",
@@ -782,11 +761,11 @@
           graceDays: Math.max(0, Number(document.getElementById("setGraceDays").value) || 0),
           categories: cats.length ? cats : DEFAULT_CATEGORIES.slice()
         };
-        saveData(data); renderAll(); alert("Settings save ho gayi hain.");
+        saveAll(data); renderAll(); alert("Settings save ho gayi hain.");
       });
 
       function openLedger(idx) {
-        const c = loadData().customers[idx];
+        const c = loadLocal().customers[idx];
         if (!c) return;
         activeModalIdx = idx;
         const t = Number(c.total) || 0, r = Math.min(t, Number(c.received) || 0), b = Math.max(0, t - r);
@@ -804,7 +783,7 @@
       }
 
       document.getElementById("customersBody").addEventListener("click", (e) => {
-        const data = loadData();
+        const data = loadLocal();
         const wa = e.target.closest("button[data-wa]");
         if (wa) { const c = data.customers[Number(wa.dataset.wa)]; if (c) window.open(buildWaUrl(c, data.settings.currency), "_blank", "noopener,noreferrer"); return; }
         const vw = e.target.closest("button[data-view]");
@@ -817,29 +796,28 @@
           const amt = Number(prompt("Kitni payment vasool hui?", String(b)));
           if (!Number.isFinite(amt) || amt <= 0) return;
           c.received = Math.min(Number(c.total) || 0, (Number(c.received) || 0) + amt);
-          c.dueDate = c.nextDueDate || todayIso;
-          c.nextDueDate = addMonthsIso(c.dueDate, 1);
+          c.dueDate = c.nextDueDate || todayIso; c.nextDueDate = addMonthsIso(c.dueDate, 1);
           c.ledger = Array.isArray(c.ledger) ? c.ledger : [];
           c.ledger.unshift({ date: todayIso, note: "Installment Payment", amount: amt });
           const mk = c.monthKey || currentMonth;
           data.monthlyReceived[mk] = (Number(data.monthlyReceived[mk]) || 0) + amt;
-          saveData(data); renderAll(); return;
+          saveAll(data); renderAll(); return;
         }
         const del = e.target.closest("button[data-del-cust]");
-        if (del) { data.customers.splice(Number(del.dataset.delCust), 1); saveData(data); renderAll(); }
+        if (del) { data.customers.splice(Number(del.dataset.delCust), 1); saveAll(data); renderAll(); }
       });
 
       document.getElementById("stockBody").addEventListener("click", (e) => {
         const del = e.target.closest("button[data-del-stock]");
         if (!del) return;
-        const data = loadData();
+        const data = loadLocal();
         data.stock.splice(Number(del.dataset.delStock), 1);
-        saveData(data); renderAll();
+        saveAll(data); renderAll();
       });
 
       document.getElementById("printPageBtn").addEventListener("click", () => window.print());
       document.getElementById("modalPrintBtn").addEventListener("click", () => {
-        const data = loadData(), c = data.customers[activeModalIdx];
+        const data = loadLocal(), c = data.customers[activeModalIdx];
         if (!c) return;
         const t = Number(c.total) || 0, r = Math.min(t, Number(c.received) || 0), b = Math.max(0, t - r), cur = data.settings.currency;
         const win = window.open("", "_blank", "width=640,height=700");
@@ -848,14 +826,14 @@
         win.document.close();
       });
       document.getElementById("modalWaBtn").addEventListener("click", () => {
-        const data = loadData(), c = data.customers[activeModalIdx];
+        const data = loadLocal(), c = data.customers[activeModalIdx];
         if (c) window.open(buildWaUrl(c, data.settings.currency), "_blank", "noopener,noreferrer");
       });
       document.getElementById("closeModalBtn").addEventListener("click", () => { document.getElementById("detailModal").classList.remove("open"); activeModalIdx = null; });
 
       document.getElementById("exportJsonBtn").addEventListener("click", () => {
         const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([JSON.stringify(loadData(), null, 2)], { type: "application/json" }));
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(loadLocal(), null, 2)], { type: "application/json" }));
         a.download = "dua-autos-backup.json";
         a.click();
       });
@@ -865,14 +843,14 @@
         const reader = new FileReader();
         reader.onload = () => {
           try {
-            const p = JSON.parse(String(reader.result || "{}")), cur = loadData();
-            saveData({
+            const p = JSON.parse(String(reader.result || "{}")), cur = loadLocal();
+            const merged = normalizePayload({
               customers: Array.isArray(p.customers) ? p.customers : cur.customers,
               stock: Array.isArray(p.stock) ? p.stock : cur.stock,
               monthlyReceived: p.monthlyReceived && typeof p.monthlyReceived === "object" ? p.monthlyReceived : cur.monthlyReceived,
               settings: Object.assign({}, cur.settings, p.settings && typeof p.settings === "object" ? p.settings : {})
             });
-            renderAll();
+            saveAll(merged); renderAll();
           } catch (err) { alert("Invalid JSON file."); }
         };
         reader.readAsText(f);
@@ -885,6 +863,8 @@
 
       updateEstQist();
       renderAll();
+      pullCloud(false);
+      setInterval(() => pullCloud(false), 30000);
     })();
   </script>
 </body>

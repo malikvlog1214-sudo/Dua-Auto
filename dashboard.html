@@ -156,8 +156,8 @@
           <span class="sync-pill" id="syncStatus">Cloud: Pending</span>
           <button type="button" id="syncNowBtn" class="btn">Sync Now</button>
           <button type="button" id="printPageBtn" class="btn">Print</button>
-          <button type="button" id="exportJsonBtn" class="btn">Export JSON</button>
-          <label for="importJsonInput" class="btn" style="cursor:pointer;">Import JSON</label>
+          <button type="button" id="exportJsonBtn" class="btn">Export</button>
+          <label for="importJsonInput" class="btn" style="cursor:pointer;">Import</label>
           <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" />
           <button type="button" id="logoutBtn" class="btn btn-danger">Logout</button>
         </div>
@@ -966,7 +966,7 @@
           await saveAll(parsed);
           renderAll();
         } catch (err) {
-          alert("Invalid JSON backup file.");
+          alert("Invalid backup file.");
         }
         e.target.value = "";
       });

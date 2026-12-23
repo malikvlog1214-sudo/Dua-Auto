@@ -72,7 +72,7 @@
       border: 1px solid #ecd78e;
       border-radius: 14px;
       padding: 16px;
-      margin: 16px 0;
+      margin: 16px 0 0;
     }
     .payment-row {
       display: flex;
@@ -85,15 +85,6 @@
     .payment-row:last-child { border-bottom: 0; }
     .payment-row span { color: var(--muted); font-weight: 600; }
     .payment-row strong { color: var(--navy); text-align: right; word-break: break-word; }
-    .lock-note {
-      font-size: 12.5px;
-      color: var(--muted);
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 12px;
-      line-height: 1.5;
-    }
 
     /* Left Executive Brand Panel */
     .brand-panel {
@@ -222,20 +213,17 @@
   <section class="lock-card" id="lockCard" style="display:none;">
     <div class="lock-head">
       <h2>DUA <span>AUTOS</span> — Portal Locked</h2>
-      <p>Monthly subscription ki date guzar chuki hai ya portal lock hai.</p>
+      <p>The monthly subscription due date has passed or the portal is locked.</p>
     </div>
     <div class="lock-body">
       <p style="margin:0; font-size:14px; line-height:1.55;">
-        Portal dobara active karne ke liye neeche diye gaye account mein monthly fee transfer karein:
+        To reactivate the portal, please transfer the monthly fee to the account below:
       </p>
       <div class="payment-box">
-        <div class="payment-row"><span>Bank / Wallet</span><strong id="payBank">Jazzcash</strong></div>
-        <div class="payment-row"><span>Account Title</span><strong id="payTitle">M Danish</strong></div>
+        <div class="payment-row"><span>Bank / Wallet</span><strong id="payBank">Meezan Bank</strong></div>
+        <div class="payment-row"><span>Account Title</span><strong id="payTitle">Muhammad Danish</strong></div>
         <div class="payment-row"><span>Account Number</span><strong id="payNumber">000000000</strong></div>
         <div class="payment-row"><span>Due Month</span><strong id="payMonth">-</strong></div>
-      </div>
-      <div class="lock-note">
-        Payment ke baad screenshot bhejein. Unlock sirf admin control (status.json) se hoga; password reset ya self-unlock disabled hai.
       </div>
     </div>
   </section>
@@ -310,15 +298,13 @@
       const ADMIN_USER = "duaauto";
       const ADMIN_PASS = "Dua@1214";
 
-      // GitHub Pages par rakhi hui status.json ka URL
       const STATUS_URL = "https://malikvlog1214-sudo.github.io/Dua-Auto/status.json";
       const DEFAULT_LOCK_DAY = 5;
 
-      // Fallback payment details (agar status.json mein na hon)
       const PAYMENT_FALLBACK = {
         bank: "Meezan Bank",
         title: "Muhammad Danish",
-        number: "00300111982585"
+        number: "000000000"
       };
 
       const lockCard = document.getElementById("lockCard");
@@ -369,7 +355,6 @@
           }
           showLogin();
         } catch (err) {
-          // Fail-closed: status verify na ho to login block rakhein
           showLock(monthKey, PAYMENT_FALLBACK);
         }
       }

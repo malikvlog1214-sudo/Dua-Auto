@@ -13,6 +13,8 @@
     .section-label { font-size: 13px; font-weight: 700; color: #0f766e; margin: 14px 0 8px; }
     .form-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: end; }
     .form-grid-3 input, .form-grid-3 select { width: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 13px; background: #f8fafc; color: #0f172a; }
+    .panel-head-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .filter-select { padding: 8px 12px; border: 1.5px solid #cce3dc; border-radius: 9px; font-size: 13px; background: #fff; color: #0f172a; }
     .overdue-row td { background: #fef2f2 !important; color: #991b1b; }
     .overdue-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 11px; font-weight: 700; margin-left: 6px; }
     .ok-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #166534; font-size: 11px; font-weight: 700; }
@@ -116,7 +118,12 @@
     </section>
 
     <section class="panel" id="customersPanel">
-      <h2>Customers &amp; Installments List (Overdue Red Highlighted)</h2>
+      <div class="panel-head-row">
+        <h2 style="margin:0;">Customers &amp; Installments List (Overdue Red Highlighted)</h2>
+        <select id="customerCatFilter" class="filter-select" aria-label="Filter Customers by Category">
+          <option value="ALL">All Categories</option>
+        </select>
+      </div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -136,7 +143,7 @@
         <h2>Add Showroom Stock</h2>
         <form id="stockForm" class="form-grid-3">
           <div><label for="stockCat">Category</label><select id="stockCat"></select></div>
-          <div><label for="stockName">Item / Model Name</label><input id="stockName" type="text" placeholder="CD 70 / Split AC" required /></div>
+          <div><label for="stockName">Item / Model Name</label><input id="stockName" type="text" placeholder="Honda 70 / Fridge / Rickshaw" required /></div>
           <div><label for="stockSerial">Engine / Chassis / Serial</label><input id="stockSerial" type="text" /></div>
           <div><label for="stockQty">Quantity</label><input id="stockQty" type="number" min="0" value="1" required /></div>
           <div><label for="stockPrice">Unit Price</label><input id="stockPrice" type="number" min="0" value="0" required /></div>
@@ -145,7 +152,12 @@
         </form>
       </div>
       <div class="panel">
-        <h2>Current Stock (Auto Minus on Customer Sale)</h2>
+        <div class="panel-head-row">
+          <h2 style="margin:0;">Current Stock (Auto Minus on Customer Sale)</h2>
+          <select id="stockCatFilter" class="filter-select" aria-label="Filter Stock by Category">
+            <option value="ALL">All Categories</option>
+          </select>
+        </div>
         <div class="table-wrap">
           <table>
             <thead>
@@ -158,6 +170,17 @@
     </section>
 
     <section id="tabSummary" style="display:none;">
+      <div class="panel">
+        <h2>Category-wise Overall Summary</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Category</th><th>Customers</th><th>Stock Units</th><th>Stock Value</th><th>Customer Total</th><th>Baqaya</th></tr>
+            </thead>
+            <tbody id="categorySummaryBody"></tbody>
+          </table>
+        </div>
+      </div>
       <div class="panel">
         <h2>Monthly Payment &amp; Stock Summary</h2>
         <div class="table-wrap">
@@ -220,10 +243,35 @@
   <script>
     (function () {
       const STORAGE_KEY = "dua_autos_portal_v3";
-      const DEFAULT_CATEGORIES = ["Honda / Heavy Bike", "Electronics / Appliance", "Installment Plan"];
+      const DEFAULT_CATEGORIES = [
+        "Honda 70 Bike",
+        "Motorcycle",
+        "Heavy Bike",
+        "Scooty",
+        "Rickshaw",
+        "Loader Rickshaw",
+        "Fridge",
+        "AC",
+        "LCD",
+        "LED",
+        "Washing Machine",
+        "Spinner Machine",
+        "Oven",
+        "Water Dispenser",
+        "Juicer Machine",
+        "Batteries",
+        "Iron",
+        "Fan",
+        "Cooler",
+        "UPS & Inverters",
+        "Spare Parts & Accessories",
+        "Installment Plan"
+      ];
       const todayIso = new Date().toISOString().slice(0, 10);
       const currentMonth = todayIso.slice(0, 7);
       let activeModalIdx = null;
+      let customerFilter = "ALL";
+      let stockFilter = "ALL";
 
       try {
         if (localStorage.getItem("duaAutosLoggedIn") !== "true") {
@@ -328,6 +376,7 @@
         const msg =
           `Assalam-o-Alaikum ${c.name} (${c.code}),\n` +
           `Dua Autos installment update:\n` +
+          `Category: ${c.category || "-"}\n` +
           `Total: ${currency} ${total.toLocaleString()}\n` +
           `Received: ${currency} ${recv.toLocaleString()}\n` +
           `Baqaya: ${currency} ${baqaya.toLocaleString()}\n` +
@@ -336,38 +385,60 @@
         return waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
       }
 
-      function syncSettingsUi(settings) {
-        const cats = Array.isArray(settings.categories) && settings.categories.length ? settings.categories : DEFAULT_CATEGORIES;
+      function syncSettingsUi(settings, customers, stock) {
+        const baseCats = Array.isArray(settings.categories) && settings.categories.length ? settings.categories : DEFAULT_CATEGORIES;
+        const extraCats = [];
+        customers.forEach((c) => { if (c.category && !baseCats.includes(c.category) && !extraCats.includes(c.category)) extraCats.push(c.category); });
+        stock.forEach((s) => { if (s.category && !baseCats.includes(s.category) && !extraCats.includes(s.category)) extraCats.push(s.category); });
+        const allCats = baseCats.concat(extraCats);
+
         document.getElementById("shopTitle").textContent = settings.shopName;
         document.getElementById("shopSubtitle").textContent = `Raiwind Showroom Portal | Contact: ${settings.phone}`;
         document.getElementById("setShopName").value = settings.shopName;
         document.getElementById("setPhone").value = settings.phone;
         document.getElementById("setCurrency").value = settings.currency;
         document.getElementById("setGraceDays").value = String(settings.graceDays || 0);
-        document.getElementById("setCategories").value = cats.join(", ");
+        document.getElementById("setCategories").value = baseCats.join(", ");
 
-        const opts = cats.map((cat) => `<option value="${esc(cat)}">${esc(cat)}</option>`).join("");
+        const opts = baseCats.map((cat) => `<option value="${esc(cat)}">${esc(cat)}</option>`).join("");
         const custCat = document.getElementById("custCategory");
         const stockCat = document.getElementById("stockCat");
         const prevCust = custCat.value;
         const prevStock = stockCat.value;
         custCat.innerHTML = opts;
         stockCat.innerHTML = opts;
-        if (prevCust && cats.includes(prevCust)) custCat.value = prevCust;
-        if (prevStock && cats.includes(prevStock)) stockCat.value = prevStock;
+        if (prevCust && baseCats.includes(prevCust)) custCat.value = prevCust;
+        if (prevStock && baseCats.includes(prevStock)) stockCat.value = prevStock;
+
+        const filterOpts = '<option value="ALL">All Categories</option>' + allCats.map((cat) => `<option value="${esc(cat)}">${esc(cat)}</option>`).join("");
+        const custFilterEl = document.getElementById("customerCatFilter");
+        const stockFilterEl = document.getElementById("stockCatFilter");
+        custFilterEl.innerHTML = filterOpts;
+        stockFilterEl.innerHTML = filterOpts;
+        custFilterEl.value = allCats.includes(customerFilter) ? customerFilter : "ALL";
+        stockFilterEl.value = allCats.includes(stockFilter) ? stockFilter : "ALL";
+        customerFilter = custFilterEl.value;
+        stockFilter = stockFilterEl.value;
       }
 
       function renderAll() {
         const data = loadData();
         const { customers, stock, monthlyReceived, settings } = data;
-        syncSettingsUi(settings);
+        syncSettingsUi(settings, customers, stock);
 
         const stockSel = document.getElementById("custStockItem");
         stockSel.innerHTML = '<option value="">-- Manual / No Stock Deduct --</option>' +
-          stock.map((s, i) => `<option value="${i}">${esc(s.name)} (Qty: ${Number(s.qty) || 0})</option>`).join("");
+          stock.map((s, i) => `<option value="${i}">${esc(s.name)} [${esc(s.category || "-")}] (Qty: ${Number(s.qty) || 0})</option>`).join("");
 
         let sumTotal = 0, sumReceived = 0, sumBaqaya = 0, mTotal = 0;
         const monthMap = {};
+        const catMap = {};
+
+        function ensureCat(name) {
+          const key = name || "Uncategorized";
+          if (!catMap[key]) catMap[key] = { customers: 0, stockUnits: 0, stockValue: 0, custTotal: 0, baqaya: 0 };
+          return catMap[key];
+        }
 
         customers.forEach((c) => {
           const total = Number(c.total) || 0;
@@ -385,12 +456,23 @@
           monthMap[mKey].count += 1;
           monthMap[mKey].mTotal += plannedMonthly;
           if (mKey === currentMonth) mTotal += plannedMonthly;
+
+          const cm = ensureCat(c.category);
+          cm.customers += 1;
+          cm.custTotal += total;
+          cm.baqaya += baqaya;
         });
 
         stock.forEach((s) => {
+          const qty = Number(s.qty) || 0;
+          const val = qty * (Number(s.price) || 0);
           const mKey = s.month || currentMonth;
           if (!monthMap[mKey]) monthMap[mKey] = { count: 0, mTotal: 0, mRecv: 0, stockVal: 0 };
-          monthMap[mKey].stockVal += (Number(s.qty) || 0) * (Number(s.price) || 0);
+          monthMap[mKey].stockVal += val;
+
+          const cm = ensureCat(s.category);
+          cm.stockUnits += qty;
+          cm.stockValue += val;
         });
 
         Object.keys(monthMap).forEach((k) => {
@@ -406,7 +488,11 @@
         document.getElementById("mReceived").textContent = mReceived.toLocaleString();
         document.getElementById("mBaqaya").textContent = mBaqaya.toLocaleString();
 
-        document.getElementById("customersBody").innerHTML = customers.length ? customers.map((c, i) => {
+        const filteredCustomers = customers
+          .map((c, i) => ({ c, i }))
+          .filter(({ c }) => customerFilter === "ALL" || (c.category || "Uncategorized") === customerFilter);
+
+        document.getElementById("customersBody").innerHTML = filteredCustomers.length ? filteredCustomers.map(({ c, i }) => {
           const total = Number(c.total) || 0;
           const received = Math.min(total, Number(c.received) || 0);
           const baqaya = Math.max(0, total - received);
@@ -429,9 +515,13 @@
               </td>
             </tr>
           `;
-        }).join("") : '<tr><td colspan="9">Koi customer record darj nahi hai.</td></tr>';
+        }).join("") : '<tr><td colspan="9">Is category mein koi customer record nahi hai.</td></tr>';
 
-        document.getElementById("stockBody").innerHTML = stock.length ? stock.map((s, i) => {
+        const filteredStock = stock
+          .map((s, i) => ({ s, i }))
+          .filter(({ s }) => stockFilter === "ALL" || (s.category || "Uncategorized") === stockFilter);
+
+        document.getElementById("stockBody").innerHTML = filteredStock.length ? filteredStock.map(({ s, i }) => {
           const qty = Number(s.qty) || 0;
           const price = Number(s.price) || 0;
           return `
@@ -441,7 +531,13 @@
               <td class="no-print"><button type="button" class="btn-sm" data-del-stock="${i}">Delete</button></td>
             </tr>
           `;
-        }).join("") : '<tr><td colspan="7">Stock khali hai.</td></tr>';
+        }).join("") : '<tr><td colspan="7">Is category mein stock khali hai.</td></tr>';
+
+        const catKeys = Object.keys(catMap).sort();
+        document.getElementById("categorySummaryBody").innerHTML = catKeys.length ? catKeys.map((k) => {
+          const x = catMap[k];
+          return `<tr><td><strong>${esc(k)}</strong></td><td>${x.customers}</td><td>${x.stockUnits}</td><td>${x.stockValue.toLocaleString()}</td><td>${x.custTotal.toLocaleString()}</td><td>${x.baqaya.toLocaleString()}</td></tr>`;
+        }).join("") : '<tr><td colspan="6">Koi category data mojood nahi hai.</td></tr>';
 
         const keys = Object.keys(monthMap).sort().reverse();
         document.getElementById("monthlyBody").innerHTML = keys.length ? keys.map((k) => {
@@ -468,7 +564,7 @@
         document.getElementById("modalTitle").textContent = `${c.code} — ${c.name} (Ledger)`;
         document.getElementById("modalGrid").innerHTML = `
           <div class="detail-box"><strong>Customer:</strong><br>${esc(c.name)} (${esc(c.code)})<br>Phone: ${esc(c.phone)}<br>CNIC: ${esc(c.cnic)}</div>
-          <div class="detail-box"><strong>Payments &amp; Dates:</strong><br>Total: ${total.toLocaleString()} | Recv: ${recv.toLocaleString()}<br>Baqaya: ${baqaya.toLocaleString()}<br>Due: ${esc(c.dueDate)} | Next: ${esc(c.nextDueDate)}</div>
+          <div class="detail-box"><strong>Payments &amp; Dates:</strong><br>Category: ${esc(c.category || "-")}<br>Total: ${total.toLocaleString()} | Recv: ${recv.toLocaleString()}<br>Baqaya: ${baqaya.toLocaleString()}<br>Due: ${esc(c.dueDate)} | Next: ${esc(c.nextDueDate)}</div>
           <div class="detail-box"><strong>Guarantor 1:</strong><br>${esc(c.witness1 && c.witness1.name)}<br>${esc(c.witness1 && c.witness1.phone)}<br>${esc(c.witness1 && c.witness1.cnic)}</div>
           <div class="detail-box"><strong>Guarantor 2:</strong><br>${esc(c.witness2 && c.witness2.name)}<br>${esc(c.witness2 && c.witness2.phone)}<br>${esc(c.witness2 && c.witness2.cnic)}</div>
         `;
@@ -478,6 +574,16 @@
           : '<tr><td colspan="3">Koi ledger payment darj nahi hai.</td></tr>';
         document.getElementById("detailModal").classList.add("open");
       }
+
+      document.getElementById("customerCatFilter").addEventListener("change", (e) => {
+        customerFilter = e.target.value || "ALL";
+        renderAll();
+      });
+
+      document.getElementById("stockCatFilter").addEventListener("change", (e) => {
+        stockFilter = e.target.value || "ALL";
+        renderAll();
+      });
 
       document.getElementById("customerForm").addEventListener("submit", (e) => {
         e.preventDefault();

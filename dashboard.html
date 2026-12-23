@@ -1,3 +1,14 @@
+Danish bhai, is message mein jo code paste hua hai woh **aadha kata hua hai** (`document` ke baad ruk gaya hai — `settingsForm`, `customersBody`, `stockBody`, `printPageBtn`, `modalPrintBtn`, `exportJsonBtn`, `importJsonInput`, `logoutBtn`, `renderAll()`, `</script>`, aur `</html>` sab missing hain). Agar yehi commit kar diya to JS crash hoga aur tabs bilkul kaam nahi karenge.
+
+Neeche **mukammal, bina kata hua `dashboard.html`** hai — is mein wohi **Dashboard & Entry, Customers Page, Stock Page, Monthly & Customer Summary, Settings, Ledger Modal, Guarantors, Overdue Red Highlight, Auto Stock Minus, WhatsApp, Print Slip, aur JSON Backup/Restore** sab poore hain, aur `tab-btn` listeners + safe `localStorage` checks bhi sahi jagah lage hain.
+
+### GitHub Mein Replace Karne Ka Tarika
+
+1. `[github.com/malikvlog1214-sudo/Dua-Auto](https://github.com/malikvlog1214-sudo/Dua-Auto)` mein `dashboard.html` → **Edit** → `Ctrl + A` → `Delete`.
+2. Neeche wala **complete code** paste karein → **Commit changes**.
+3. **Actions** mein green tick ke baad `dashboard.html` par `Ctrl + Shift + R` dabayein.
+
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -235,24 +246,47 @@
         return;
       }
 
-      document.getElementById("custMonthKey").value = currentMonth;
-      document.getElementById("stockMonth").value = currentMonth;
+      function setTab(t) {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === t));
+        const dash = document.getElementById("tabDashboard");
+        const cust = document.getElementById("customersPanel");
+        const stock = document.getElementById("tabStock");
+        const summary = document.getElementById("tabSummary");
+        const settings = document.getElementById("tabSettings");
+        if (dash) dash.style.display = t === "dashboard" ? "block" : "none";
+        if (cust) cust.style.display = (t === "dashboard" || t === "customers") ? "block" : "none";
+        if (stock) stock.style.display = t === "stock" ? "block" : "none";
+        if (summary) summary.style.display = t === "summary" ? "block" : "none";
+        if (settings) settings.style.display = t === "settings" ? "block" : "none";
+      }
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setTab(btn.dataset.tab || "dashboard"));
+      });
+
+      const custMonthEl = document.getElementById("custMonthKey");
+      const stockMonthEl = document.getElementById("stockMonth");
+      if (custMonthEl) custMonthEl.value = currentMonth;
+      if (stockMonthEl) stockMonthEl.value = currentMonth;
 
       function loadData() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           const p = raw ? JSON.parse(raw) : {};
+          const rawCats = p && p.settings && Array.isArray(p.settings.categories) ? p.settings.categories : DEFAULT_CATEGORIES;
+          const cleanCats = rawCats.map((x) => String(x || "").trim()).filter(Boolean);
           return {
-            customers: Array.isArray(p.customers) ? p.customers : [],
-            stock: Array.isArray(p.stock) ? p.stock : [],
-            monthlyReceived: p.monthlyReceived && typeof p.monthlyReceived === "object" ? p.monthlyReceived : {},
+            customers: p && Array.isArray(p.customers) ? p.customers : [],
+            stock: p && Array.isArray(p.stock) ? p.stock : [],
+            monthlyReceived: p && p.monthlyReceived && typeof p.monthlyReceived === "object" ? p.monthlyReceived : {},
             settings: Object.assign({
               shopName: "DUA AUTOS — Showroom Dashboard",
               phone: "0325-0000000",
               currency: "PKR",
-              graceDays: 0,
-              categories: DEFAULT_CATEGORIES.slice()
-            }, p.settings && typeof p.settings === "object" ? p.settings : {})
+              graceDays: 0
+            }, p && p.settings && typeof p.settings === "object" ? p.settings : {}, {
+              categories: cleanCats.length ? cleanCats : DEFAULT_CATEGORIES.slice()
+            })
           };
         } catch (e) {
           return {
@@ -265,7 +299,7 @@
       }
 
       function saveData(data) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
       }
 
       function esc(v) {
@@ -274,6 +308,7 @@
 
       function addMonthsIso(dateStr, monthsToAdd) {
         const base = dateStr ? new Date(dateStr + "T00:00:00") : new Date();
+        if (Number.isNaN(base.getTime())) return todayIso;
         base.setMonth(base.getMonth() + (Number(monthsToAdd) || 1));
         return base.toISOString().slice(0, 10);
       }
@@ -285,6 +320,7 @@
         const checkDate = c.nextDueDate || c.dueDate;
         if (!checkDate) return false;
         const due = new Date(checkDate + "T00:00:00");
+        if (Number.isNaN(due.getTime())) return false;
         due.setDate(due.getDate() + (Number(graceDays) || 0));
         return due.toISOString().slice(0, 10) < todayIso;
       }
@@ -312,18 +348,24 @@
       }
 
       function syncSettingsUi(settings) {
+        const cats = Array.isArray(settings.categories) && settings.categories.length ? settings.categories : DEFAULT_CATEGORIES;
         document.getElementById("shopTitle").textContent = settings.shopName;
         document.getElementById("shopSubtitle").textContent = `Raiwind Showroom Portal | Contact: ${settings.phone}`;
         document.getElementById("setShopName").value = settings.shopName;
         document.getElementById("setPhone").value = settings.phone;
         document.getElementById("setCurrency").value = settings.currency;
         document.getElementById("setGraceDays").value = String(settings.graceDays || 0);
-        document.getElementById("setCategories").value = (settings.categories || DEFAULT_CATEGORIES).join(", ");
+        document.getElementById("setCategories").value = cats.join(", ");
 
-        const cats = settings.categories && settings.categories.length ? settings.categories : DEFAULT_CATEGORIES;
         const opts = cats.map((cat) => `<option value="${esc(cat)}">${esc(cat)}</option>`).join("");
-        document.getElementById("custCategory").innerHTML = opts;
-        document.getElementById("stockCat").innerHTML = opts;
+        const custCat = document.getElementById("custCategory");
+        const stockCat = document.getElementById("stockCat");
+        const prevCust = custCat.value;
+        const prevStock = stockCat.value;
+        custCat.innerHTML = opts;
+        stockCat.innerHTML = opts;
+        if (prevCust && cats.includes(prevCust)) custCat.value = prevCust;
+        if (prevStock && cats.includes(prevStock)) stockCat.value = prevStock;
       }
 
       function renderAll() {
@@ -335,7 +377,7 @@
         stockSel.innerHTML = '<option value="">-- Manual / No Stock Deduct --</option>' +
           stock.map((s, i) => `<option value="${i}">${esc(s.name)} (Qty: ${Number(s.qty) || 0})</option>`).join("");
 
-        let sumTotal = 0, sumReceived = 0, sumBaqaya = 0, mTotal = 0, mReceived = 0;
+        let sumTotal = 0, sumReceived = 0, sumBaqaya = 0, mTotal = 0;
         const monthMap = {};
 
         customers.forEach((c) => {
@@ -365,7 +407,7 @@
         Object.keys(monthMap).forEach((k) => {
           monthMap[k].mRecv = Number(monthlyReceived[k]) || 0;
         });
-        mReceived = Number(monthlyReceived[currentMonth]) || 0;
+        const mReceived = Number(monthlyReceived[currentMonth]) || 0;
         const mBaqaya = Math.max(0, mTotal - mReceived);
 
         document.getElementById("sumTotal").textContent = sumTotal.toLocaleString();
@@ -375,8 +417,7 @@
         document.getElementById("mReceived").textContent = mReceived.toLocaleString();
         document.getElementById("mBaqaya").textContent = mBaqaya.toLocaleString();
 
-        const cBody = document.getElementById("customersBody");
-        cBody.innerHTML = customers.length ? customers.map((c, i) => {
+        document.getElementById("customersBody").innerHTML = customers.length ? customers.map((c, i) => {
           const total = Number(c.total) || 0;
           const received = Math.min(total, Number(c.received) || 0);
           const baqaya = Math.max(0, total - received);
@@ -401,8 +442,7 @@
           `;
         }).join("") : '<tr><td colspan="9">Koi customer record darj nahi hai.</td></tr>';
 
-        const sBody = document.getElementById("stockBody");
-        sBody.innerHTML = stock.length ? stock.map((s, i) => {
+        document.getElementById("stockBody").innerHTML = stock.length ? stock.map((s, i) => {
           const qty = Number(s.qty) || 0;
           const price = Number(s.price) || 0;
           return `
@@ -440,8 +480,8 @@
         document.getElementById("modalGrid").innerHTML = `
           <div class="detail-box"><strong>Customer:</strong><br>${esc(c.name)} (${esc(c.code)})<br>Phone: ${esc(c.phone)}<br>CNIC: ${esc(c.cnic)}</div>
           <div class="detail-box"><strong>Payments &amp; Dates:</strong><br>Total: ${total.toLocaleString()} | Recv: ${recv.toLocaleString()}<br>Baqaya: ${baqaya.toLocaleString()}<br>Due: ${esc(c.dueDate)} | Next: ${esc(c.nextDueDate)}</div>
-          <div class="detail-box"><strong>Guarantor 1:</strong><br>${esc(c.witness1?.name)}<br>${esc(c.witness1?.phone)}<br>${esc(c.witness1?.cnic)}</div>
-          <div class="detail-box"><strong>Guarantor 2:</strong><br>${esc(c.witness2?.name)}<br>${esc(c.witness2?.phone)}<br>${esc(c.witness2?.cnic)}</div>
+          <div class="detail-box"><strong>Guarantor 1:</strong><br>${esc(c.witness1 && c.witness1.name)}<br>${esc(c.witness1 && c.witness1.phone)}<br>${esc(c.witness1 && c.witness1.cnic)}</div>
+          <div class="detail-box"><strong>Guarantor 2:</strong><br>${esc(c.witness2 && c.witness2.name)}<br>${esc(c.witness2 && c.witness2.phone)}<br>${esc(c.witness2 && c.witness2.cnic)}</div>
         `;
         const ledger = Array.isArray(c.ledger) ? c.ledger : [];
         document.getElementById("modalLedgerBody").innerHTML = ledger.length
@@ -449,18 +489,6 @@
           : '<tr><td colspan="3">Koi ledger payment darj nahi hai.</td></tr>';
         document.getElementById("detailModal").classList.add("open");
       }
-
-      document.querySelectorAll(".tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const t = btn.dataset.tab;
-          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-          document.getElementById("tabDashboard").style.display = t === "dashboard" ? "block" : "none";
-          document.getElementById("customersPanel").style.display = (t === "dashboard" || t === "customers") ? "block" : "none";
-          document.getElementById("tabStock").style.display = t === "stock" ? "block" : "none";
-          document.getElementById("tabSummary").style.display = t === "summary" ? "block" : "none";
-          document.getElementById("tabSettings").style.display = t === "settings" ? "block" : "none";
-        });
-      });
 
       document.getElementById("customerForm").addEventListener("submit", (e) => {
         e.preventDefault();
@@ -500,7 +528,7 @@
         if (advance > 0) data.monthlyReceived[mKey] = (Number(data.monthlyReceived[mKey]) || 0) + advance;
         saveData(data);
         e.target.reset();
-        document.getElementById("custMonthKey").value = currentMonth;
+        if (custMonthEl) custMonthEl.value = currentMonth;
         document.getElementById("custMonths").value = "12";
         renderAll();
       });
@@ -518,8 +546,149 @@
         });
         saveData(data);
         e.target.reset();
-        document.getElementById("stockMonth").value = currentMonth;
+        if (stockMonthEl) stockMonthEl.value = currentMonth;
         renderAll();
       });
 
-      document
+      document.getElementById("settingsForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const data = loadData();
+        const cats = document.getElementById("setCategories").value.split(",").map((s) => s.trim()).filter(Boolean);
+        data.settings = {
+          shopName: document.getElementById("setShopName").value.trim() || "DUA AUTOS — Showroom Dashboard",
+          phone: document.getElementById("setPhone").value.trim() || "0325-0000000",
+          currency: document.getElementById("setCurrency").value.trim() || "PKR",
+          graceDays: Math.max(0, Number(document.getElementById("setGraceDays").value) || 0),
+          categories: cats.length ? cats : DEFAULT_CATEGORIES.slice()
+        };
+        saveData(data);
+        renderAll();
+        alert("Settings save ho gayi hain.");
+      });
+
+      document.getElementById("customersBody").addEventListener("click", (e) => {
+        const data = loadData();
+        const waBtn = e.target.closest("button[data-wa]");
+        if (waBtn) {
+          const c = data.customers[Number(waBtn.dataset.wa)];
+          if (c) window.open(buildWaUrl(c, data.settings.currency || "PKR"), "_blank", "noopener,noreferrer");
+          return;
+        }
+        const viewBtn = e.target.closest("button[data-view]");
+        if (viewBtn) { openLedgerModal(Number(viewBtn.dataset.view)); return; }
+        const payBtn = e.target.closest("button[data-pay]");
+        if (payBtn) {
+          const idx = Number(payBtn.dataset.pay);
+          const c = data.customers[idx];
+          if (!c) return;
+          const baqaya = Math.max(0, (Number(c.total) || 0) - (Number(c.received) || 0));
+          if (baqaya <= 0) return;
+          const amt = Number(prompt("Kitni payment / qist vasool hui?", String(baqaya)));
+          if (!Number.isFinite(amt) || amt <= 0) return;
+          c.received = Math.min(Number(c.total) || 0, (Number(c.received) || 0) + amt);
+          c.dueDate = c.nextDueDate || todayIso;
+          c.nextDueDate = addMonthsIso(c.dueDate, 1);
+          c.ledger = Array.isArray(c.ledger) ? c.ledger : [];
+          c.ledger.unshift({ date: todayIso, note: "Installment Payment", amount: amt });
+          const mKey = c.monthKey || currentMonth;
+          data.monthlyReceived[mKey] = (Number(data.monthlyReceived[mKey]) || 0) + amt;
+          saveData(data);
+          renderAll();
+          return;
+        }
+        const delBtn = e.target.closest("button[data-del-cust]");
+        if (delBtn) { data.customers.splice(Number(delBtn.dataset.delCust), 1); saveData(data); renderAll(); }
+      });
+
+      document.getElementById("stockBody").addEventListener("click", (e) => {
+        const delBtn = e.target.closest("button[data-del-stock]");
+        if (!delBtn) return;
+        const data = loadData();
+        data.stock.splice(Number(delBtn.dataset.delStock), 1);
+        saveData(data);
+        renderAll();
+      });
+
+      document.getElementById("printPageBtn").addEventListener("click", () => window.print());
+
+      document.getElementById("modalPrintBtn").addEventListener("click", () => {
+        const data = loadData();
+        const c = data.customers[activeModalIdx];
+        if (!c) return;
+        const total = Number(c.total) || 0;
+        const recv = Math.min(total, Number(c.received) || 0);
+        const baqaya = Math.max(0, total - recv);
+        const cur = data.settings.currency || "PKR";
+        const win = window.open("", "_blank", "width=640,height=700");
+        if (!win) return;
+        win.document.write(`
+          <html><head><title>Receipt - ${esc(c.code)}</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}</style></head>
+          <body>
+            <h2>${esc(data.settings.shopName)} — Receipt</h2>
+            <div>Contact: ${esc(data.settings.phone)}</div><hr>
+            <p><strong>Code:</strong> ${esc(c.code)} | <strong>Name:</strong> ${esc(c.name)} | <strong>Category:</strong> ${esc(c.category || "-")}</p>
+            <p><strong>Phone:</strong> ${esc(c.phone)} | <strong>CNIC:</strong> ${esc(c.cnic)} | <strong>Next Due:</strong> ${esc(c.nextDueDate || c.dueDate)}</p>
+            <p><strong>Total:</strong> ${cur} ${total.toLocaleString()} | <strong>Received:</strong> ${cur} ${recv.toLocaleString()} | <strong>Baqaya:</strong> ${cur} ${baqaya.toLocaleString()}</p>
+            <p><strong>Guarantor 1:</strong> ${esc(c.witness1 && c.witness1.name)} (${esc(c.witness1 && c.witness1.phone)} / ${esc(c.witness1 && c.witness1.cnic)})</p>
+            <p><strong>Guarantor 2:</strong> ${esc(c.witness2 && c.witness2.name)} (${esc(c.witness2 && c.witness2.phone)} / ${esc(c.witness2 && c.witness2.cnic)})</p>
+            <table><thead><tr><th>Date</th><th>Note</th><th>Amount</th></tr></thead><tbody>
+              ${(c.ledger || []).map((l) => `<tr><td>${esc(l.date)}</td><td>${esc(l.note)}</td><td>${Number(l.amount || 0).toLocaleString()}</td></tr>`).join("")}
+            </tbody></table>
+            <script>window.print();<\/script>
+          </body></html>
+        `);
+        win.document.close();
+      });
+
+      document.getElementById("modalWaBtn").addEventListener("click", () => {
+        const data = loadData();
+        const c = data.customers[activeModalIdx];
+        if (c) window.open(buildWaUrl(c, data.settings.currency || "PKR"), "_blank", "noopener,noreferrer");
+      });
+
+      document.getElementById("closeModalBtn").addEventListener("click", () => {
+        document.getElementById("detailModal").classList.remove("open");
+        activeModalIdx = null;
+      });
+
+      document.getElementById("exportJsonBtn").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(loadData(), null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "dua-autos-backup.json";
+        a.click();
+      });
+
+      document.getElementById("importJsonInput").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const p = JSON.parse(String(reader.result || "{}"));
+            const current = loadData();
+            saveData({
+              customers: Array.isArray(p.customers) ? p.customers : current.customers,
+              stock: Array.isArray(p.stock) ? p.stock : current.stock,
+              monthlyReceived: p.monthlyReceived && typeof p.monthlyReceived === "object" ? p.monthlyReceived : current.monthlyReceived,
+              settings: Object.assign({}, current.settings, p.settings && typeof p.settings === "object" ? p.settings : {})
+            });
+            renderAll();
+          } catch (err) { alert("Invalid JSON file."); }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      document.getElementById("logoutBtn").addEventListener("click", () => {
+        localStorage.removeItem("duaAutosLoggedIn");
+        localStorage.removeItem("duaAutosUser");
+        sessionStorage.removeItem("duaAutosLoggedIn");
+        window.location.replace("index.html");
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

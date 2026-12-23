@@ -334,9 +334,10 @@
       }
 
       function showLock(cfgMonth, payment) {
-        document.getElementById("payBank").textContent = payment.bank || PAYMENT_FALLBACK.bank;
-        document.getElementById("payTitle").textContent = payment.title || PAYMENT_FALLBACK.title;
-        document.getElementById("payNumber").textContent = payment.number || PAYMENT_FALLBACK.number;
+        const pay = payment || PAYMENT_FALLBACK;
+        document.getElementById("payBank").textContent = pay.bank || PAYMENT_FALLBACK.bank;
+        document.getElementById("payTitle").textContent = pay.title || PAYMENT_FALLBACK.title;
+        document.getElementById("payNumber").textContent = pay.number || PAYMENT_FALLBACK.number;
         document.getElementById("payMonth").textContent = cfgMonth || currentMonthKey();
 
         localStorage.removeItem("duaAutosLoggedIn");

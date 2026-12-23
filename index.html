@@ -3,137 +3,275 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dua Autos - Admin Login</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>Dua Autos — Admin Login</title>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #dbe3ec;
+      --text: #0f172a;
+      --muted: #64748b;
+      --navy: #0f2342;
+      --navy-2: #1b365d;
+      --gold: #c59b27;
+      --gold-light: #e2be52;
+      --gold-soft: #fef9e7;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --shadow: 0 24px 60px rgba(15, 35, 66, 0.14);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(197, 155, 39, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 82%, rgba(15, 35, 66, 0.14), transparent 45%),
+        var(--bg);
+      color: var(--text);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 960px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      box-shadow: var(--shadow);
+    }
+
+    /* Left Executive Brand Panel */
+    .brand-panel {
+      background: linear-gradient(155deg, var(--navy) 0%, var(--navy-2) 68%, #132c52 100%);
+      color: #fff;
+      padding: 38px 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+    .brand-panel::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(226, 190, 82, 0.2), transparent 55%);
+      pointer-events: none;
+    }
+    .brand-top { position: relative; z-index: 1; }
+    .brand-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .brand-badge {
+      width: 46px; height: 46px; border-radius: 13px;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold));
+      color: var(--navy); font-weight: 900; font-size: 18px;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .brand-head h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: 0.4px; }
+    .brand-head h1 span { color: var(--gold-light); }
+    .brand-desc { margin: 0 0 24px; font-size: 13.5px; color: #cbd5e1; line-height: 1.55; }
+
+    .feature-list { display: flex; flex-direction: column; gap: 12px; position: relative; z-index: 1; }
+    .feature-item {
+      display: flex; align-items: center; gap: 14px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 13px 15px;
+    }
+    .feature-icon {
+      width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0;
+      background: var(--gold-soft); color: var(--navy);
+      font-weight: 900; font-size: 13px; display: grid; place-items: center;
+    }
+    .feature-item strong { display: block; font-size: 14px; color: #fff; }
+    .feature-item small { display: block; font-size: 12px; color: #cbd5e1; margin-top: 2px; }
+
+    .brand-foot {
+      position: relative; z-index: 1;
+      margin-top: 26px; padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 12px; color: #cbd5e1;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+    .brand-foot .gold-dot { color: var(--gold-light); font-weight: 700; }
+
+    /* Right Form Panel */
+    .form-panel {
+      padding: 40px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: #fff;
+    }
+    .form-panel h2 { margin: 0; font-size: 24px; font-weight: 800; color: var(--navy); }
+    .form-sub { margin: 6px 0 24px; font-size: 13.5px; color: var(--muted); }
+
+    .field { margin-bottom: 16px; }
+    label { display: block; font-size: 12.5px; font-weight: 700; color: #334155; margin-bottom: 6px; }
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    input {
+      width: 100%; padding: 12px 14px;
+      border: 1.5px solid #cbd5e1; border-radius: 11px;
+      font-size: 14px; background: var(--surface-2); color: var(--text); outline: none;
+      transition: 0.15s ease;
+    }
+    input:focus {
+      border-color: var(--navy-2); background: #fff;
+      box-shadow: 0 0 0 3px rgba(27, 54, 93, 0.12);
+    }
+    .toggle-btn {
+      position: absolute; right: 8px;
+      border: 1px solid var(--border); background: #fff; color: var(--navy);
+      border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .toggle-btn:hover { background: var(--gold-soft); border-color: var(--gold); }
+
+    .error-box {
+      display: none;
+      background: var(--danger-soft); border: 1px solid #fecaca; color: var(--danger);
+      border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 600;
+      margin-bottom: 14px;
+    }
+    .error-box.show { display: block; }
+
+    .submit-btn {
+      width: 100%; padding: 13px 16px; border: none; border-radius: 11px;
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
+      color: #fff; font-size: 14.5px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 10px 22px rgba(15, 35, 66, 0.22);
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .submit-btn:hover { opacity: 0.96; transform: translateY(-1px); }
+
+    .portal-note {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .portal-note a { color: var(--navy-2); font-weight: 700; text-decoration: none; }
+    .portal-note a:hover { text-decoration: underline; }
+
+    @media (max-width: 820px) {
+      .login-card { grid-template-columns: 1fr; }
+      .brand-panel { padding: 28px 24px; }
+      .form-panel { padding: 30px 24px; }
+    }
+  </style>
 </head>
-<body class="login-body">
-  <div class="login-wrapper">
-    <div class="brand-side">
-      <div class="brand-header">
-        <h1>DUA <span>AUTOS</span></h1>
-        <p>Showroom Stock, Honda/Heavy Bikes &amp; Installment System</p>
-      </div>
+<body>
+  <div class="login-card">
+    <section class="brand-panel">
+      <div class="brand-top">
+        <div class="brand-head">
+          <div class="brand-badge">DA</div>
+          <h1>DUA <span>AUTOS</span></h1>
+        </div>
+        <p class="brand-desc">
+          Executive Showroom Stock, Bikes &amp; Installment ERP — live ledger, auto inventory minus aur WhatsApp reminders.
+        </p>
 
-      <div class="showcase-cards">
-        <div class="mini-card">
-          <div class="icon">BK</div>
-          <div>
-            <h4>Honda &amp; Heavy Bikes</h4>
-            <p>Engine No, Chassis No, Color &amp; Model Tracking</p>
+        <div class="feature-list">
+          <div class="feature-item">
+            <div class="feature-icon">BK</div>
+            <div>
+              <strong>Honda &amp; Heavy Bikes</strong>
+              <small>Engine No, Chassis No, Color &amp; Model Tracking</small>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">EL</div>
+            <div>
+              <strong>Electronics &amp; Home Appliances</strong>
+              <small>AC, Fridge, LCD, LED, Washing Machine, Solar &amp; More</small>
+            </div>
           </div>
         </div>
-
-        <div class="mini-card">
-          <div class="icon">EL</div>
-          <div>
-            <h4>Electronics &amp; Home Appliances</h4>
-            <p>AC, Fridge, LED, Washing Machine, Solar &amp; More</p>
-          </div>
-        </div>
       </div>
 
-      <div class="brand-footer">
-        Contact: 0325-0000000 | Raiwind Showroom Portal
+      <div class="brand-foot">
+        <span>Contact: 0325-0000000</span>
+        <span class="gold-dot">Raiwind Showroom Portal</span>
       </div>
-    </div>
+    </section>
 
-    <div class="form-side">
+    <section class="form-panel">
       <h2>Welcome Back</h2>
-      <p class="subtitle">Dua Autos dashboard mein login karein</p>
+      <p class="form-sub">Dua Autos dashboard mein login karein</p>
 
-      <form id="loginForm" action="javascript:void(0);" novalidate>
-        <div class="input-group">
+      <div class="error-box" id="loginError">Invalid username ya password. Dobara try karein.</div>
+
+      <form id="loginForm" autocomplete="on">
+        <div class="field">
           <label for="username">Username</label>
-          <input
-            id="username"
-            name="username"
-            type="text"
-            placeholder="Enter username"
-            autocomplete="username"
-            required
-          />
+          <input id="username" name="username" type="text" placeholder="Enter username" required />
         </div>
 
-        <div class="input-group">
+        <div class="field">
           <label for="password">Password</label>
-          <div class="password-wrap">
-            <input
-              id="password"
-              name="password"
-              type="password"
-              placeholder="Enter password"
-              autocomplete="current-password"
-              required
-            />
-            <button type="button" id="togglePassword" class="toggle-pass">Show</button>
+          <div class="input-wrap">
+            <input id="password" name="password" type="password" placeholder="Enter password" required style="padding-right:64px;" />
+            <button type="button" class="toggle-btn" id="togglePwdBtn">Show</button>
           </div>
         </div>
 
-        <button type="submit" id="loginBtn" class="btn-login">
-          Sign In to Dashboard
-        </button>
-
-        <div id="errorMsg" class="error-msg" role="alert"></div>
+        <button type="submit" class="submit-btn">Sign In to Dashboard</button>
       </form>
 
-      <div class="hint-box">
-        Portal: https://malikvlog1214-sudo.github.io/Dua-Auto/
+      <div class="portal-note">
+        Portal: <a href="https://malikvlog1214-sudo.github.io/Dua-Auto/" rel="noopener noreferrer">malikvlog1214-sudo.github.io/Dua-Auto/</a>
       </div>
-    </div>
+    </section>
   </div>
 
   <script>
     (function () {
-      const VALID_USER = "duaauto";
-      const VALID_PASS = "Dua@1214";
-
+      const toggleBtn = document.getElementById("togglePwdBtn");
+      const pwdInput = document.getElementById("password");
       const form = document.getElementById("loginForm");
-      const btn = document.getElementById("loginBtn");
-      const userInput = document.getElementById("username");
-      const passInput = document.getElementById("password");
-      const toggleBtn = document.getElementById("togglePassword");
-      const errorBox = document.getElementById("errorMsg");
+      const errorBox = document.getElementById("loginError");
 
-      try {
-        if (localStorage.getItem("duaAutosLoggedIn") === "true") {
-          window.location.replace("dashboard.html");
+      toggleBtn.addEventListener("click", function () {
+        const isHidden = pwdInput.type === "password";
+        pwdInput.type = isHidden ? "text" : "password";
+        toggleBtn.textContent = isHidden ? "Hide" : "Show";
+      });
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const user = (document.getElementById("username").value || "").trim();
+        const pass = (pwdInput.value || "").trim();
+
+        if (!user || !pass) {
+          errorBox.textContent = "Username aur password dono likhein.";
+          errorBox.classList.add("show");
           return;
         }
-      } catch (e) {}
 
-      if (toggleBtn && passInput) {
-        toggleBtn.addEventListener("click", function () {
-          const isHidden = passInput.type === "password";
-          passInput.type = isHidden ? "text" : "password";
-          toggleBtn.textContent = isHidden ? "Hide" : "Show";
-        });
-      }
+        const savedUser = localStorage.getItem("duaAutosAdminUser") || "admin";
+        const savedPass = localStorage.getItem("duaAutosAdminPass") || "1234";
 
-      function handleLogin(event) {
-        if (event) event.preventDefault();
-
-        const u = (userInput ? userInput.value : "").trim();
-        const p = passInput ? passInput.value : "";
-
-        if (u === VALID_USER && p === VALID_PASS) {
-          if (errorBox) {
-            errorBox.textContent = "";
-            errorBox.style.display = "none";
-          }
-          try {
-            localStorage.setItem("duaAutosLoggedIn", "true");
-            localStorage.setItem("duaAutosUser", VALID_USER);
-            sessionStorage.setItem("duaAutosLoggedIn", "true");
-          } catch (e) {}
+        if (user === savedUser && pass === savedPass) {
+          errorBox.classList.remove("show");
+          localStorage.setItem("duaAutosLoggedIn", "true");
+          localStorage.setItem("duaAutosUser", user);
           window.location.replace("dashboard.html");
-        } else if (errorBox) {
-          errorBox.textContent = "Galat username ya password. Dobara try karein.";
-          errorBox.style.display = "block";
+        } else {
+          errorBox.textContent = "Invalid username ya password. Dobara try karein.";
+          errorBox.classList.add("show");
         }
-      }
-
-      if (form) form.addEventListener("submit", handleLogin);
-      if (btn) btn.addEventListener("click", handleLogin);
+      });
     })();
   </script>
 </body>

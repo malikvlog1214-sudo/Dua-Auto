@@ -23,9 +23,10 @@
     .sub-meta { display: block; font-size: 11px; color: #475569; margin-top: 2px; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60; }
     .modal-backdrop.open { display: flex; }
-    .modal-card { background: #fff; border-radius: 16px; max-width: 720px; width: 100%; max-height: 85vh; overflow: auto; padding: 22px; border: 1px solid #cce3dc; }
-    .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; font-size: 13px; }
+    .modal-card { background: #fff; border-radius: 16px; max-width: 780px; width: 100%; max-height: 85vh; overflow: auto; padding: 22px; border: 1px solid #cce3dc; }
+    .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; font-size: 13px; margin-bottom: 14px; }
     .detail-box { background: #f0f7f4; border: 1px solid #cce3dc; border-radius: 10px; padding: 10px 12px; }
+    .ledger-box { border: 1px solid #dcebe5; border-radius: 10px; overflow: hidden; margin-top: 12px; }
     @media print {
       .dash-header, .tabs-bar, #entryPanel, #stockForm, .no-print { display: none !important; }
       body.dash-body { background: #fff; }
@@ -36,8 +37,8 @@
 <body class="dash-body">
   <header class="dash-header">
     <div>
-      <h1>DUA AUTOS — Showroom Dashboard</h1>
-      <p>Raiwind Showroom Portal | Contact: 0325-0000000</p>
+      <h1 id="shopTitle">DUA AUTOS — Showroom Dashboard</h1>
+      <p id="shopSubtitle">Raiwind Showroom Portal | Contact: 0325-0000000</p>
     </div>
     <div class="dash-actions">
       <button type="button" id="printPageBtn" class="btn-light">Print Report</button>
@@ -50,9 +51,11 @@
 
   <main class="dash-container">
     <nav class="tabs-bar" aria-label="Main Sections">
-      <button type="button" class="tab-btn active" data-tab="customers">Customers &amp; Installments</button>
-      <button type="button" class="tab-btn" data-tab="stock">Stock</button>
-      <button type="button" class="tab-btn" data-tab="monthly">Monthly Ledger &amp; Reports</button>
+      <button type="button" class="tab-btn active" data-tab="dashboard">Dashboard &amp; Entry</button>
+      <button type="button" class="tab-btn" data-tab="customers">Customers Page</button>
+      <button type="button" class="tab-btn" data-tab="stock">Stock Page</button>
+      <button type="button" class="tab-btn" data-tab="summary">Monthly &amp; Customer Summary</button>
+      <button type="button" class="tab-btn" data-tab="settings">Settings</button>
     </nav>
 
     <section class="stats-grid">
@@ -64,8 +67,7 @@
       <div class="stat-card"><span>Monthly Payment Baqaya</span><strong id="mBaqaya">0</strong></div>
     </section>
 
-    <!-- TAB 1: CUSTOMERS & INSTALLMENTS -->
-    <section id="tabCustomers">
+    <section id="tabDashboard">
       <div class="panel" id="entryPanel">
         <h2>New Customer / Installment Entry</h2>
         <form id="customerForm">
@@ -75,87 +77,73 @@
             <div><label for="custName">Customer Name</label><input id="custName" type="text" required /></div>
             <div><label for="custPhone">Phone Number</label><input id="custPhone" type="text" placeholder="03xx-xxxxxxx" required /></div>
             <div><label for="custCnic">Customer CNIC</label><input id="custCnic" type="text" placeholder="35202-xxxxxxx-x" required /></div>
+            <div><label for="custCategory">Category</label><select id="custCategory"></select></div>
             <div>
               <label for="custStockItem">Stock Item (Auto Minus on Sale)</label>
-              <select id="custStockItem">
-                <option value="">-- Manual / No Stock Deduct --</option>
-              </select>
+              <select id="custStockItem"><option value="">-- Manual / No Stock Deduct --</option></select>
             </div>
             <div><label for="custMonths">Tenure (Months)</label><input id="custMonths" type="number" min="1" value="12" required /></div>
           </div>
 
           <div class="section-label">Payment &amp; Dates</div>
           <div class="form-grid-3">
-            <div><label for="custTotal">Total Payment (PKR)</label><input id="custTotal" type="number" min="0" value="0" required /></div>
-            <div><label for="custAdvance">Advance / Received (PKR)</label><input id="custAdvance" type="number" min="0" value="0" required /></div>
+            <div><label for="custTotal">Total Payment</label><input id="custTotal" type="number" min="0" value="0" required /></div>
+            <div><label for="custAdvance">Advance / Received</label><input id="custAdvance" type="number" min="0" value="0" required /></div>
             <div><label for="custDueDate">Due Date</label><input id="custDueDate" type="date" required /></div>
             <div><label for="custNextDue">Next Due Date</label><input id="custNextDue" type="date" required /></div>
             <div><label for="custMonthKey">Billing Month</label><input id="custMonthKey" type="month" required /></div>
           </div>
 
-          <div class="section-label">Witness 1 (Gawah 1)</div>
+          <div class="section-label">Guarantor 1 (Gawah 1)</div>
           <div class="form-grid-3">
-            <div><label for="w1Name">Witness 1 Name</label><input id="w1Name" type="text" required /></div>
-            <div><label for="w1Phone">Witness 1 Phone</label><input id="w1Phone" type="text" required /></div>
-            <div><label for="w1Cnic">Witness 1 CNIC</label><input id="w1Cnic" type="text" required /></div>
+            <div><label for="w1Name">Guarantor 1 Name</label><input id="w1Name" type="text" required /></div>
+            <div><label for="w1Phone">Guarantor 1 Phone</label><input id="w1Phone" type="text" required /></div>
+            <div><label for="w1Cnic">Guarantor 1 CNIC</label><input id="w1Cnic" type="text" required /></div>
           </div>
 
-          <div class="section-label">Witness 2 (Gawah 2)</div>
+          <div class="section-label">Guarantor 2 (Gawah 2)</div>
           <div class="form-grid-3">
-            <div><label for="w2Name">Witness 2 Name</label><input id="w2Name" type="text" required /></div>
-            <div><label for="w2Phone">Witness 2 Phone</label><input id="w2Phone" type="text" required /></div>
-            <div><label for="w2Cnic">Witness 2 CNIC</label><input id="w2Cnic" type="text" required /></div>
+            <div><label for="w2Name">Guarantor 2 Name</label><input id="w2Name" type="text" required /></div>
+            <div><label for="w2Phone">Guarantor 2 Phone</label><input id="w2Phone" type="text" required /></div>
+            <div><label for="w2Cnic">Guarantor 2 CNIC</label><input id="w2Cnic" type="text" required /></div>
           </div>
 
-          <div style="margin-top:14px; max-width:260px;">
+          <div style="margin-top:14px; max-width:280px;">
             <button type="submit" class="btn-primary">Save Customer &amp; Deduct Stock</button>
           </div>
         </form>
       </div>
+    </section>
 
-      <div class="panel">
-        <h2>Customers &amp; Installments List (Overdue Red Highlighted)</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Code / Customer</th>
-                <th>Phone / CNIC</th>
-                <th>Total</th>
-                <th>Advance / Recv</th>
-                <th>Baqaya</th>
-                <th>Due / Next Due</th>
-                <th>Status</th>
-                <th class="no-print">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="customersBody"></tbody>
-          </table>
-        </div>
+    <section class="panel" id="customersPanel">
+      <h2>Customers &amp; Installments List (Overdue Red Highlighted)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Code / Customer</th><th>Category / Item</th><th>Phone / CNIC</th><th>Total</th>
+              <th>Advance / Recv</th><th>Baqaya</th><th>Due / Next Due</th><th>Status</th>
+              <th class="no-print">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="customersBody"></tbody>
+        </table>
       </div>
     </section>
 
-    <!-- TAB 2: STOCK -->
     <section id="tabStock" style="display:none;">
       <div class="panel">
         <h2>Add Showroom Stock</h2>
         <form id="stockForm" class="form-grid-3">
-          <div>
-            <label for="stockCat">Category</label>
-            <select id="stockCat" required>
-              <option value="Bike">Honda / Heavy Bike</option>
-              <option value="Electronics">Electronics / Appliance</option>
-            </select>
-          </div>
+          <div><label for="stockCat">Category</label><select id="stockCat"></select></div>
           <div><label for="stockName">Item / Model Name</label><input id="stockName" type="text" placeholder="CD 70 / Split AC" required /></div>
           <div><label for="stockSerial">Engine / Chassis / Serial</label><input id="stockSerial" type="text" /></div>
           <div><label for="stockQty">Quantity</label><input id="stockQty" type="number" min="0" value="1" required /></div>
-          <div><label for="stockPrice">Unit Price (PKR)</label><input id="stockPrice" type="number" min="0" value="0" required /></div>
+          <div><label for="stockPrice">Unit Price</label><input id="stockPrice" type="number" min="0" value="0" required /></div>
           <div><label for="stockMonth">Stock Month</label><input id="stockMonth" type="month" required /></div>
           <div><button type="submit" class="btn-primary">Add to Stock</button></div>
         </form>
       </div>
-
       <div class="panel">
         <h2>Current Stock (Auto Minus on Customer Sale)</h2>
         <div class="table-wrap">
@@ -169,25 +157,42 @@
       </div>
     </section>
 
-    <!-- TAB 3: MONTHLY LEDGER & REPORTS -->
-    <section id="tabMonthly" style="display:none;">
+    <section id="tabSummary" style="display:none;">
       <div class="panel">
-        <h2>Monthly Payment &amp; Stock Ledger</h2>
+        <h2>Monthly Payment &amp; Stock Summary</h2>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr>
-                <th>Month</th>
-                <th>Customers</th>
-                <th>Monthly Total</th>
-                <th>Monthly Received</th>
-                <th>Monthly Baqaya</th>
-                <th>Stock Value</th>
-              </tr>
+              <tr><th>Month</th><th>Customers</th><th>Monthly Total</th><th>Monthly Received</th><th>Monthly Baqaya</th><th>Stock Value</th></tr>
             </thead>
             <tbody id="monthlyBody"></tbody>
           </table>
         </div>
+      </div>
+      <div class="panel">
+        <h2>Customer Summary (Cleared vs Active vs Overdue)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Code</th><th>Customer</th><th>Category</th><th>Total</th><th>Received</th><th>Baqaya</th><th>Ledger Entries</th></tr>
+            </thead>
+            <tbody id="customerSummaryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tabSettings" style="display:none;">
+      <div class="panel">
+        <h2>Portal &amp; Showroom Settings</h2>
+        <form id="settingsForm" class="form-grid-3">
+          <div><label for="setShopName">Showroom Name</label><input id="setShopName" type="text" required /></div>
+          <div><label for="setPhone">Contact Number</label><input id="setPhone" type="text" required /></div>
+          <div><label for="setCurrency">Currency Label</label><input id="setCurrency" type="text" required /></div>
+          <div><label for="setGraceDays">Overdue Grace Days</label><input id="setGraceDays" type="number" min="0" value="0" required /></div>
+          <div><label for="setCategories">Categories (comma separated)</label><input id="setCategories" type="text" required /></div>
+          <div><button type="submit" class="btn-primary">Save Settings</button></div>
+        </form>
       </div>
     </section>
   </main>
@@ -195,7 +200,7 @@
   <div class="modal-backdrop" id="detailModal" aria-hidden="true">
     <div class="modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3 id="modalTitle">Customer Details &amp; Witnesses</h3>
+        <h3 id="modalTitle">Customer Details, Guarantors &amp; Ledger</h3>
         <div class="no-print">
           <button type="button" id="modalPrintBtn" class="btn-sec">Print Slip</button>
           <button type="button" id="modalWaBtn" class="btn-wa">WhatsApp</button>
@@ -203,15 +208,22 @@
         </div>
       </div>
       <div class="detail-grid" id="modalGrid"></div>
+      <div class="ledger-box">
+        <table>
+          <thead><tr><th>Date</th><th>Note</th><th>Amount</th></tr></thead>
+          <tbody id="modalLedgerBody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
   <script>
     (function () {
       const STORAGE_KEY = "dua_autos_portal_v3";
+      const DEFAULT_CATEGORIES = ["Honda / Heavy Bike", "Electronics / Appliance", "Installment Plan"];
       const todayIso = new Date().toISOString().slice(0, 10);
       const currentMonth = todayIso.slice(0, 7);
-      let activeModalCustomer = null;
+      let activeModalIdx = null;
 
       try {
         if (localStorage.getItem("duaAutosLoggedIn") !== "true") {
@@ -233,10 +245,22 @@
           return {
             customers: Array.isArray(p.customers) ? p.customers : [],
             stock: Array.isArray(p.stock) ? p.stock : [],
-            monthlyReceived: p.monthlyReceived && typeof p.monthlyReceived === "object" ? p.monthlyReceived : {}
+            monthlyReceived: p.monthlyReceived && typeof p.monthlyReceived === "object" ? p.monthlyReceived : {},
+            settings: Object.assign({
+              shopName: "DUA AUTOS — Showroom Dashboard",
+              phone: "0325-0000000",
+              currency: "PKR",
+              graceDays: 0,
+              categories: DEFAULT_CATEGORIES.slice()
+            }, p.settings && typeof p.settings === "object" ? p.settings : {})
           };
         } catch (e) {
-          return { customers: [], stock: [], monthlyReceived: {} };
+          return {
+            customers: [],
+            stock: [],
+            monthlyReceived: {},
+            settings: { shopName: "DUA AUTOS — Showroom Dashboard", phone: "0325-0000000", currency: "PKR", graceDays: 0, categories: DEFAULT_CATEGORIES.slice() }
+          };
         }
       }
 
@@ -248,6 +272,23 @@
         return String(v || "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
       }
 
+      function addMonthsIso(dateStr, monthsToAdd) {
+        const base = dateStr ? new Date(dateStr + "T00:00:00") : new Date();
+        base.setMonth(base.getMonth() + (Number(monthsToAdd) || 1));
+        return base.toISOString().slice(0, 10);
+      }
+
+      function isOverdue(c, graceDays) {
+        const total = Number(c.total) || 0;
+        const received = Math.min(total, Number(c.received) || 0);
+        if (Math.max(0, total - received) <= 0) return false;
+        const checkDate = c.nextDueDate || c.dueDate;
+        if (!checkDate) return false;
+        const due = new Date(checkDate + "T00:00:00");
+        due.setDate(due.getDate() + (Number(graceDays) || 0));
+        return due.toISOString().slice(0, 10) < todayIso;
+      }
+
       function formatWaPhone(phone) {
         let digits = String(phone || "").replace(/\D/g, "");
         if (digits.startsWith("0")) digits = "92" + digits.slice(1);
@@ -255,48 +296,46 @@
         return digits;
       }
 
-      function buildWaUrl(c) {
+      function buildWaUrl(c, currency) {
         const total = Number(c.total) || 0;
         const recv = Math.min(total, Number(c.received) || 0);
         const baqaya = Math.max(0, total - recv);
         const msg =
           `Assalam-o-Alaikum ${c.name} (${c.code}),\n` +
-          `Dua Autos Raiwind installment update:\n` +
-          `Total: PKR ${total.toLocaleString()}\n` +
-          `Received: PKR ${recv.toLocaleString()}\n` +
-          `Baqaya: PKR ${baqaya.toLocaleString()}\n` +
+          `Dua Autos installment update:\n` +
+          `Total: ${currency} ${total.toLocaleString()}\n` +
+          `Received: ${currency} ${recv.toLocaleString()}\n` +
+          `Baqaya: ${currency} ${baqaya.toLocaleString()}\n` +
           `Next Due Date: ${c.nextDueDate || c.dueDate || "-"}`;
         const waPhone = formatWaPhone(c.phone);
-        return waPhone
-          ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`
-          : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+        return waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
       }
 
-      function addMonthsIso(dateStr, monthsToAdd) {
-        const base = dateStr ? new Date(dateStr + "T00:00:00") : new Date();
-        base.setMonth(base.getMonth() + (Number(monthsToAdd) || 1));
-        return base.toISOString().slice(0, 10);
-      }
+      function syncSettingsUi(settings) {
+        document.getElementById("shopTitle").textContent = settings.shopName;
+        document.getElementById("shopSubtitle").textContent = `Raiwind Showroom Portal | Contact: ${settings.phone}`;
+        document.getElementById("setShopName").value = settings.shopName;
+        document.getElementById("setPhone").value = settings.phone;
+        document.getElementById("setCurrency").value = settings.currency;
+        document.getElementById("setGraceDays").value = String(settings.graceDays || 0);
+        document.getElementById("setCategories").value = (settings.categories || DEFAULT_CATEGORIES).join(", ");
 
-      function isOverdue(c) {
-        const total = Number(c.total) || 0;
-        const received = Math.min(total, Number(c.received) || 0);
-        const baqaya = Math.max(0, total - received);
-        if (baqaya <= 0) return false;
-        const checkDate = c.nextDueDate || c.dueDate;
-        return Boolean(checkDate && checkDate < todayIso);
+        const cats = settings.categories && settings.categories.length ? settings.categories : DEFAULT_CATEGORIES;
+        const opts = cats.map((cat) => `<option value="${esc(cat)}">${esc(cat)}</option>`).join("");
+        document.getElementById("custCategory").innerHTML = opts;
+        document.getElementById("stockCat").innerHTML = opts;
       }
 
       function renderAll() {
         const data = loadData();
-        const { customers, stock, monthlyReceived } = data;
+        const { customers, stock, monthlyReceived, settings } = data;
+        syncSettingsUi(settings);
 
         const stockSel = document.getElementById("custStockItem");
         stockSel.innerHTML = '<option value="">-- Manual / No Stock Deduct --</option>' +
           stock.map((s, i) => `<option value="${i}">${esc(s.name)} (Qty: ${Number(s.qty) || 0})</option>`).join("");
 
-        let sumTotal = 0, sumReceived = 0, sumBaqaya = 0;
-        let mTotal = 0, mReceived = 0, mBaqaya = 0;
+        let sumTotal = 0, sumReceived = 0, sumBaqaya = 0, mTotal = 0, mReceived = 0;
         const monthMap = {};
 
         customers.forEach((c) => {
@@ -305,22 +344,16 @@
           const baqaya = Math.max(0, total - received);
           const months = Math.max(1, Number(c.months) || 12);
           const mKey = c.monthKey || currentMonth;
+          const plannedMonthly = baqaya > 0 ? Math.round(baqaya / months) : 0;
 
           sumTotal += total;
           sumReceived += received;
           sumBaqaya += baqaya;
 
-          const plannedMonthly = baqaya > 0 ? Math.round(baqaya / months) : 0;
-          const paidThisMonth = Number(monthlyReceived[mKey]) || 0;
-
           if (!monthMap[mKey]) monthMap[mKey] = { count: 0, mTotal: 0, mRecv: 0, stockVal: 0 };
           monthMap[mKey].count += 1;
           monthMap[mKey].mTotal += plannedMonthly;
-
-          if (mKey === currentMonth) {
-            mTotal += plannedMonthly;
-            mReceived += Math.min(plannedMonthly, paidThisMonth);
-          }
+          if (mKey === currentMonth) mTotal += plannedMonthly;
         });
 
         stock.forEach((s) => {
@@ -332,8 +365,8 @@
         Object.keys(monthMap).forEach((k) => {
           monthMap[k].mRecv = Number(monthlyReceived[k]) || 0;
         });
-
-        mBaqaya = Math.max(0, mTotal - mReceived);
+        mReceived = Number(monthlyReceived[currentMonth]) || 0;
+        const mBaqaya = Math.max(0, mTotal - mReceived);
 
         document.getElementById("sumTotal").textContent = sumTotal.toLocaleString();
         document.getElementById("sumReceived").textContent = sumReceived.toLocaleString();
@@ -347,10 +380,11 @@
           const total = Number(c.total) || 0;
           const received = Math.min(total, Number(c.received) || 0);
           const baqaya = Math.max(0, total - received);
-          const late = isOverdue(c);
+          const late = isOverdue(c, settings.graceDays);
           return `
             <tr class="${late ? "overdue-row" : ""}">
               <td><strong>${esc(c.code)}</strong><span class="sub-meta">${esc(c.name)}</span></td>
+              <td>${esc(c.category || "-")}<span class="sub-meta">${esc(c.stockItem || "Manual")}</span></td>
               <td>${esc(c.phone)}<span class="sub-meta">${esc(c.cnic)}</span></td>
               <td>${total.toLocaleString()}</td>
               <td>${received.toLocaleString()}</td>
@@ -358,14 +392,14 @@
               <td>Due: ${esc(c.dueDate || "-")}<span class="sub-meta">Next: ${esc(c.nextDueDate || "-")}</span></td>
               <td>${baqaya <= 0 ? '<span class="ok-badge">Cleared</span>' : late ? '<span class="overdue-badge">OVERDUE</span>' : '<span class="ok-badge">Active</span>'}</td>
               <td class="no-print">
-                <button type="button" class="btn-sec" data-view="${i}">Details</button>
+                <button type="button" class="btn-sec" data-view="${i}">Ledger</button>
                 <button type="button" class="btn-wa" data-wa="${i}">WhatsApp</button>
                 <button type="button" class="pay-btn" data-pay="${i}" ${baqaya <= 0 ? "disabled" : ""}>Pay</button>
                 <button type="button" class="btn-sm" data-del-cust="${i}">Delete</button>
               </td>
             </tr>
           `;
-        }).join("") : '<tr><td colspan="8">Koi customer record darj nahi hai.</td></tr>';
+        }).join("") : '<tr><td colspan="9">Koi customer record darj nahi hai.</td></tr>';
 
         const sBody = document.getElementById("stockBody");
         sBody.innerHTML = stock.length ? stock.map((s, i) => {
@@ -373,42 +407,58 @@
           const price = Number(s.price) || 0;
           return `
             <tr>
-              <td>${esc(s.category)}</td>
-              <td>${esc(s.name)}</td>
-              <td>${esc(s.serial || "-")}</td>
-              <td>${qty}</td>
-              <td>${price.toLocaleString()}</td>
-              <td>${(qty * price).toLocaleString()}</td>
+              <td>${esc(s.category)}</td><td>${esc(s.name)}</td><td>${esc(s.serial || "-")}</td>
+              <td>${qty}</td><td>${price.toLocaleString()}</td><td>${(qty * price).toLocaleString()}</td>
               <td class="no-print"><button type="button" class="btn-sm" data-del-stock="${i}">Delete</button></td>
             </tr>
           `;
         }).join("") : '<tr><td colspan="7">Stock khali hai.</td></tr>';
 
-        const mBody = document.getElementById("monthlyBody");
         const keys = Object.keys(monthMap).sort().reverse();
-        mBody.innerHTML = keys.length ? keys.map((k) => {
+        document.getElementById("monthlyBody").innerHTML = keys.length ? keys.map((k) => {
           const x = monthMap[k];
-          const rem = Math.max(0, x.mTotal - x.mRecv);
-          return `
-            <tr>
-              <td><strong>${esc(k)}</strong></td>
-              <td>${x.count}</td>
-              <td>${x.mTotal.toLocaleString()}</td>
-              <td>${x.mRecv.toLocaleString()}</td>
-              <td>${rem.toLocaleString()}</td>
-              <td>${x.stockVal.toLocaleString()}</td>
-            </tr>
-          `;
+          return `<tr><td><strong>${esc(k)}</strong></td><td>${x.count}</td><td>${x.mTotal.toLocaleString()}</td><td>${x.mRecv.toLocaleString()}</td><td>${Math.max(0, x.mTotal - x.mRecv).toLocaleString()}</td><td>${x.stockVal.toLocaleString()}</td></tr>`;
         }).join("") : '<tr><td colspan="6">Monthly ledger mein abhi koi entry nahi hai.</td></tr>';
+
+        document.getElementById("customerSummaryBody").innerHTML = customers.length ? customers.map((c) => {
+          const total = Number(c.total) || 0;
+          const recv = Math.min(total, Number(c.received) || 0);
+          const entries = Array.isArray(c.ledger) ? c.ledger.length : 0;
+          return `<tr><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td>${esc(c.category || "-")}</td><td>${total.toLocaleString()}</td><td>${recv.toLocaleString()}</td><td>${Math.max(0, total - recv).toLocaleString()}</td><td>${entries}</td></tr>`;
+        }).join("") : '<tr><td colspan="7">Summary ke liye koi customer nahi hai.</td></tr>';
+      }
+
+      function openLedgerModal(idx) {
+        const data = loadData();
+        const c = data.customers[idx];
+        if (!c) return;
+        activeModalIdx = idx;
+        const total = Number(c.total) || 0;
+        const recv = Math.min(total, Number(c.received) || 0);
+        const baqaya = Math.max(0, total - recv);
+        document.getElementById("modalTitle").textContent = `${c.code} — ${c.name} (Ledger)`;
+        document.getElementById("modalGrid").innerHTML = `
+          <div class="detail-box"><strong>Customer:</strong><br>${esc(c.name)} (${esc(c.code)})<br>Phone: ${esc(c.phone)}<br>CNIC: ${esc(c.cnic)}</div>
+          <div class="detail-box"><strong>Payments &amp; Dates:</strong><br>Total: ${total.toLocaleString()} | Recv: ${recv.toLocaleString()}<br>Baqaya: ${baqaya.toLocaleString()}<br>Due: ${esc(c.dueDate)} | Next: ${esc(c.nextDueDate)}</div>
+          <div class="detail-box"><strong>Guarantor 1:</strong><br>${esc(c.witness1?.name)}<br>${esc(c.witness1?.phone)}<br>${esc(c.witness1?.cnic)}</div>
+          <div class="detail-box"><strong>Guarantor 2:</strong><br>${esc(c.witness2?.name)}<br>${esc(c.witness2?.phone)}<br>${esc(c.witness2?.cnic)}</div>
+        `;
+        const ledger = Array.isArray(c.ledger) ? c.ledger : [];
+        document.getElementById("modalLedgerBody").innerHTML = ledger.length
+          ? ledger.map((l) => `<tr><td>${esc(l.date)}</td><td>${esc(l.note)}</td><td>${Number(l.amount || 0).toLocaleString()}</td></tr>`).join("")
+          : '<tr><td colspan="3">Koi ledger payment darj nahi hai.</td></tr>';
+        document.getElementById("detailModal").classList.add("open");
       }
 
       document.querySelectorAll(".tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           const t = btn.dataset.tab;
           document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-          document.getElementById("tabCustomers").style.display = t === "customers" ? "block" : "none";
+          document.getElementById("tabDashboard").style.display = t === "dashboard" ? "block" : "none";
+          document.getElementById("customersPanel").style.display = (t === "dashboard" || t === "customers") ? "block" : "none";
           document.getElementById("tabStock").style.display = t === "stock" ? "block" : "none";
-          document.getElementById("tabMonthly").style.display = t === "monthly" ? "block" : "none";
+          document.getElementById("tabSummary").style.display = t === "summary" ? "block" : "none";
+          document.getElementById("tabSettings").style.display = t === "settings" ? "block" : "none";
         });
       });
 
@@ -417,53 +467,37 @@
         const data = loadData();
         const stockIdxRaw = document.getElementById("custStockItem").value;
         let soldItemName = "";
-
         if (stockIdxRaw !== "") {
-          const sIdx = Number(stockIdxRaw);
-          const item = data.stock[sIdx];
+          const item = data.stock[Number(stockIdxRaw)];
           if (item) {
-            if ((Number(item.qty) || 0) <= 0) {
-              alert("Is item ka stock 0 hai.");
-              return;
-            }
+            if ((Number(item.qty) || 0) <= 0) { alert("Is item ka stock 0 hai."); return; }
             item.qty = Number(item.qty) - 1;
             soldItemName = item.name;
           }
         }
-
         const total = Number(document.getElementById("custTotal").value) || 0;
         const advance = Number(document.getElementById("custAdvance").value) || 0;
-        const months = Math.max(1, Number(document.getElementById("custMonths").value) || 12);
         const mKey = document.getElementById("custMonthKey").value || currentMonth;
+        const ledger = advance > 0 ? [{ date: todayIso, note: "Advance / Down Payment", amount: advance }] : [];
 
         data.customers.unshift({
           code: document.getElementById("custCode").value.trim(),
           name: document.getElementById("custName").value.trim(),
           phone: document.getElementById("custPhone").value.trim(),
           cnic: document.getElementById("custCnic").value.trim(),
+          category: document.getElementById("custCategory").value,
           stockItem: soldItemName,
-          months,
+          months: Math.max(1, Number(document.getElementById("custMonths").value) || 12),
           total,
           received: advance,
           dueDate: document.getElementById("custDueDate").value,
           nextDueDate: document.getElementById("custNextDue").value,
           monthKey: mKey,
-          witness1: {
-            name: document.getElementById("w1Name").value.trim(),
-            phone: document.getElementById("w1Phone").value.trim(),
-            cnic: document.getElementById("w1Cnic").value.trim()
-          },
-          witness2: {
-            name: document.getElementById("w2Name").value.trim(),
-            phone: document.getElementById("w2Phone").value.trim(),
-            cnic: document.getElementById("w2Cnic").value.trim()
-          }
+          witness1: { name: document.getElementById("w1Name").value.trim(), phone: document.getElementById("w1Phone").value.trim(), cnic: document.getElementById("w1Cnic").value.trim() },
+          witness2: { name: document.getElementById("w2Name").value.trim(), phone: document.getElementById("w2Phone").value.trim(), cnic: document.getElementById("w2Cnic").value.trim() },
+          ledger
         });
-
-        if (advance > 0) {
-          data.monthlyReceived[mKey] = (Number(data.monthlyReceived[mKey]) || 0) + advance;
-        }
-
+        if (advance > 0) data.monthlyReceived[mKey] = (Number(data.monthlyReceived[mKey]) || 0) + advance;
         saveData(data);
         e.target.reset();
         document.getElementById("custMonthKey").value = currentMonth;
@@ -488,147 +522,4 @@
         renderAll();
       });
 
-      document.getElementById("customersBody").addEventListener("click", (e) => {
-        const data = loadData();
-        const waBtn = e.target.closest("button[data-wa]");
-        if (waBtn) {
-          const c = data.customers[Number(waBtn.dataset.wa)];
-          if (!c) return;
-          window.open(buildWaUrl(c), "_blank", "noopener,noreferrer");
-          return;
-        }
-
-        const viewBtn = e.target.closest("button[data-view]");
-        if (viewBtn) {
-          const c = data.customers[Number(viewBtn.dataset.view)];
-          if (!c) return;
-          activeModalCustomer = c;
-          const total = Number(c.total) || 0;
-          const recv = Math.min(total, Number(c.received) || 0);
-          const baqaya = Math.max(0, total - recv);
-          document.getElementById("modalTitle").textContent = `${c.code} — ${c.name}`;
-          document.getElementById("modalGrid").innerHTML = `
-            <div class="detail-box"><strong>Customer:</strong><br>${esc(c.name)} (${esc(c.code)})<br>Phone: ${esc(c.phone)}<br>CNIC: ${esc(c.cnic)}</div>
-            <div class="detail-box"><strong>Payments &amp; Dates:</strong><br>Total: ${total.toLocaleString()} | Recv: ${recv.toLocaleString()}<br>Baqaya: ${baqaya.toLocaleString()}<br>Due: ${esc(c.dueDate)} | Next: ${esc(c.nextDueDate)}</div>
-            <div class="detail-box"><strong>Witness 1:</strong><br>${esc(c.witness1?.name)}<br>${esc(c.witness1?.phone)}<br>${esc(c.witness1?.cnic)}</div>
-            <div class="detail-box"><strong>Witness 2:</strong><br>${esc(c.witness2?.name)}<br>${esc(c.witness2?.phone)}<br>${esc(c.witness2?.cnic)}</div>
-          `;
-          document.getElementById("detailModal").classList.add("open");
-          return;
-        }
-
-        const payBtn = e.target.closest("button[data-pay]");
-        if (payBtn) {
-          const idx = Number(payBtn.dataset.pay);
-          const c = data.customers[idx];
-          if (!c) return;
-          const baqaya = Math.max(0, (Number(c.total) || 0) - (Number(c.received) || 0));
-          if (baqaya <= 0) return;
-          const amt = Number(prompt("Kitni payment / qist vasool hui (PKR)?", String(baqaya)));
-          if (!Number.isFinite(amt) || amt <= 0) return;
-          c.received = Math.min(Number(c.total) || 0, (Number(c.received) || 0) + amt);
-          c.dueDate = c.nextDueDate || todayIso;
-          c.nextDueDate = addMonthsIso(c.dueDate, 1);
-          const mKey = c.monthKey || currentMonth;
-          data.monthlyReceived[mKey] = (Number(data.monthlyReceived[mKey]) || 0) + amt;
-          saveData(data);
-          renderAll();
-          return;
-        }
-
-        const delBtn = e.target.closest("button[data-del-cust]");
-        if (delBtn) {
-          data.customers.splice(Number(delBtn.dataset.delCust), 1);
-          saveData(data);
-          renderAll();
-        }
-      });
-
-      document.getElementById("stockBody").addEventListener("click", (e) => {
-        const delBtn = e.target.closest("button[data-del-stock]");
-        if (!delBtn) return;
-        const data = loadData();
-        data.stock.splice(Number(delBtn.dataset.delStock), 1);
-        saveData(data);
-        renderAll();
-      });
-
-      document.getElementById("printPageBtn").addEventListener("click", () => window.print());
-
-      document.getElementById("modalPrintBtn").addEventListener("click", () => {
-        if (!activeModalCustomer) return;
-        const c = activeModalCustomer;
-        const total = Number(c.total) || 0;
-        const recv = Math.min(total, Number(c.received) || 0);
-        const baqaya = Math.max(0, total - recv);
-        const win = window.open("", "_blank", "width=600,height=650");
-        if (!win) return;
-        win.document.write(`
-          <html><head><title>Receipt - ${esc(c.code)}</title>
-          <style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}h2{margin:0 0 6px}hr{margin:12px 0}</style></head>
-          <body>
-            <h2>DUA AUTOS — Installment Slip</h2>
-            <div>Raiwind Showroom Portal | Contact: 0325-0000000</div><hr>
-            <p><strong>Code:</strong> ${esc(c.code)} | <strong>Name:</strong> ${esc(c.name)}</p>
-            <p><strong>Phone:</strong> ${esc(c.phone)} | <strong>CNIC:</strong> ${esc(c.cnic)}</p>
-            <p><strong>Item:</strong> ${esc(c.stockItem || "Manual")} | <strong>Next Due:</strong> ${esc(c.nextDueDate || c.dueDate)}</p>
-            <p><strong>Total:</strong> PKR ${total.toLocaleString()} | <strong>Received:</strong> PKR ${recv.toLocaleString()} | <strong>Baqaya:</strong> PKR ${baqaya.toLocaleString()}</p>
-            <hr>
-            <p><strong>Witness 1:</strong> ${esc(c.witness1?.name)} (${esc(c.witness1?.phone)} / ${esc(c.witness1?.cnic)})</p>
-            <p><strong>Witness 2:</strong> ${esc(c.witness2?.name)} (${esc(c.witness2?.phone)} / ${esc(c.witness2?.cnic)})</p>
-            <script>window.print();<\/script>
-          </body></html>
-        `);
-        win.document.close();
-      });
-
-      document.getElementById("modalWaBtn").addEventListener("click", () => {
-        if (!activeModalCustomer) return;
-        window.open(buildWaUrl(activeModalCustomer), "_blank", "noopener,noreferrer");
-      });
-
-      document.getElementById("closeModalBtn").addEventListener("click", () => {
-        document.getElementById("detailModal").classList.remove("open");
-      });
-
-      document.getElementById("exportJsonBtn").addEventListener("click", () => {
-        const blob = new Blob([JSON.stringify(loadData(), null, 2)], { type: "application/json" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = "dua-autos-backup.json";
-        a.click();
-      });
-
-      document.getElementById("importJsonInput").addEventListener("change", (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const p = JSON.parse(String(reader.result || "{}"));
-            saveData({
-              customers: Array.isArray(p.customers) ? p.customers : [],
-              stock: Array.isArray(p.stock) ? p.stock : [],
-              monthlyReceived: p.monthlyReceived && typeof p.monthlyReceived === "object" ? p.monthlyReceived : {}
-            });
-            renderAll();
-          } catch (err) {
-            alert("Invalid JSON file.");
-          }
-        };
-        reader.readAsText(file);
-        e.target.value = "";
-      });
-
-      document.getElementById("logoutBtn").addEventListener("click", () => {
-        localStorage.removeItem("duaAutosLoggedIn");
-        localStorage.removeItem("duaAutosUser");
-        sessionStorage.removeItem("duaAutosLoggedIn");
-        window.location.replace("index.html");
-      });
-
-      renderAll();
-    })();
-  </script>
-</body>
-</html>
+      document

@@ -5,6 +5,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dua Autos - Showroom Dashboard</title>
   <link rel="stylesheet" href="style.css" />
+  <style>
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      border: 1px solid #cce3dc;
+      background: #ffffff;
+      color: #0f766e;
+      padding: 9px 15px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #0f766e;
+      color: #ffffff;
+      border-color: #0f766e;
+    }
+    .badge-pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #e6f4ef;
+      color: #0f766e;
+    }
+  </style>
 </head>
 <body class="dash-body">
   <header class="dash-header">
@@ -21,6 +53,13 @@
   </header>
 
   <main class="dash-container">
+    <nav class="tabs-bar" aria-label="Dashboard Sections">
+      <button type="button" class="tab-btn active" data-tab="all">Overview</button>
+      <button type="button" class="tab-btn" data-tab="Bike">Bikes Stock</button>
+      <button type="button" class="tab-btn" data-tab="Electronics">Electronics Stock</button>
+      <button type="button" class="tab-btn" data-tab="Installment">Installments</button>
+    </nav>
+
     <section class="stats-grid">
       <div class="stat-card">
         <span>Total Records</span>
@@ -48,6 +87,7 @@
           <select id="category" required>
             <option value="Bike">Honda / Heavy Bike</option>
             <option value="Electronics">Electronics / Appliance</option>
+            <option value="Installment">Installment Plan</option>
           </select>
         </div>
         <div>
@@ -73,7 +113,7 @@
     </section>
 
     <section class="panel">
-      <h2>Saved Showroom Records</h2>
+      <h2 id="tableTitle">Saved Showroom Records (All)</h2>
       <div class="table-wrap">
         <table>
           <thead>
@@ -96,6 +136,7 @@
   <script>
     (function () {
       const STORAGE_KEY = "dua_autos_records_v1";
+      let activeTab = "all";
 
       try {
         if (localStorage.getItem("duaAutosLoggedIn") !== "true") {
@@ -112,6 +153,8 @@
       const logoutBtn = document.getElementById("logoutBtn");
       const exportBtn = document.getElementById("exportJsonBtn");
       const importInput = document.getElementById("importJsonInput");
+      const tabButtons = document.querySelectorAll(".tab-btn");
+      const tableTitle = document.getElementById("tableTitle");
 
       function loadRecords() {
         try {
@@ -127,40 +170,6 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
       }
 
-      function render() {
-        const records = loadRecords();
-        let bikeCount = 0;
-        let elecCount = 0;
-        let balanceSum = 0;
-
-        tbody.innerHTML = "";
-        records.forEach((r, idx) => {
-          const total = Number(r.totalPrice) || 0;
-          const paid = Number(r.paidAmount) || 0;
-          const balance = Math.max(0, total - paid);
-          balanceSum += balance;
-          if (r.category === "Bike") bikeCount += 1;
-          else elecCount += 1;
-
-          const tr = document.createElement("tr");
-          tr.innerHTML = `
-            <td>${escapeHtml(r.category)}</td>
-            <td>${escapeHtml(r.customerName)}</td>
-            <td>${escapeHtml(r.serialNo || "-")}</td>
-            <td>${total.toLocaleString()}</td>
-            <td>${paid.toLocaleString()}</td>
-            <td>${balance.toLocaleString()}</td>
-            <td><button type="button" class="btn-sm" data-idx="${idx}">Delete</button></td>
-          `;
-          tbody.appendChild(tr);
-        });
-
-        document.getElementById("totalRecords").textContent = String(records.length);
-        document.getElementById("bikeCount").textContent = String(bikeCount);
-        document.getElementById("elecCount").textContent = String(elecCount);
-        document.getElementById("totalBalance").textContent = balanceSum.toLocaleString();
-      }
-
       function escapeHtml(str) {
         return String(str || "")
           .replace(/&/g, "&amp;")
@@ -168,6 +177,69 @@
           .replace(/>/g, "&gt;")
           .replace(/"/g, "&quot;");
       }
+
+      function render() {
+        const records = loadRecords();
+        let bikeCount = 0;
+        let elecCount = 0;
+        let balanceSum = 0;
+
+        records.forEach((r) => {
+          const total = Number(r.totalPrice) || 0;
+          const paid = Number(r.paidAmount) || 0;
+          balanceSum += Math.max(0, total - paid);
+          if (r.category === "Bike") bikeCount += 1;
+          else if (r.category === "Electronics") elecCount += 1;
+        });
+
+        const filtered = records
+          .map((r, idx) => ({ r, idx }))
+          .filter(({ r }) => {
+            if (activeTab === "all") return true;
+            if (activeTab === "Installment") {
+              const total = Number(r.totalPrice) || 0;
+              const paid = Number(r.paidAmount) || 0;
+              return r.category === "Installment" || Math.max(0, total - paid) > 0;
+            }
+            return r.category === activeTab;
+          });
+
+        tbody.innerHTML = "";
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="7">Is tab mein abhi koi record nahi hai.</td></tr>';
+        } else {
+          filtered.forEach(({ r, idx }) => {
+            const total = Number(r.totalPrice) || 0;
+            const paid = Number(r.paidAmount) || 0;
+            const balance = Math.max(0, total - paid);
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+              <td><span class="badge-pill">${escapeHtml(r.category)}</span></td>
+              <td>${escapeHtml(r.customerName)}</td>
+              <td>${escapeHtml(r.serialNo || "-")}</td>
+              <td>${total.toLocaleString()}</td>
+              <td>${paid.toLocaleString()}</td>
+              <td>${balance.toLocaleString()}</td>
+              <td><button type="button" class="btn-sm" data-idx="${idx}">Delete</button></td>
+            `;
+            tbody.appendChild(tr);
+          });
+        }
+
+        document.getElementById("totalRecords").textContent = String(records.length);
+        document.getElementById("bikeCount").textContent = String(bikeCount);
+        document.getElementById("elecCount").textContent = String(elecCount);
+        document.getElementById("totalBalance").textContent = balanceSum.toLocaleString();
+      }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener("click", function () {
+          activeTab = btn.getAttribute("data-tab") || "all";
+          tabButtons.forEach((b) => b.classList.toggle("active", b === btn));
+          tableTitle.textContent = "Saved Showroom Records (" + btn.textContent + ")";
+          render();
+        });
+      });
 
       form.addEventListener("submit", function (e) {
         e.preventDefault();

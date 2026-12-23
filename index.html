@@ -222,7 +222,8 @@
       <div class="payment-box">
         <div class="payment-row"><span>Bank / Wallet</span><strong id="payBank">Meezan Bank</strong></div>
         <div class="payment-row"><span>Account Title</span><strong id="payTitle">Muhammad Danish</strong></div>
-        <div class="payment-row"><span>Account Number</span><strong id="payNumber">000000000</strong></div>
+        <div class="payment-row"><span>Account Number</span><strong id="payNumber">00300111982585</strong></div>
+        <div class="payment-row"><span>Monthly Fee</span><strong id="payFee">PKR 2,999</strong></div>
         <div class="payment-row"><span>Due Month</span><strong id="payMonth">-</strong></div>
       </div>
     </div>
@@ -300,11 +301,12 @@
 
       const STATUS_URL = "https://malikvlog1214-sudo.github.io/Dua-Auto/status.json";
       const DEFAULT_LOCK_DAY = 5;
+      const DEFAULT_FEE = 2999;
 
       const PAYMENT_FALLBACK = {
         bank: "Meezan Bank",
         title: "Muhammad Danish",
-        number: "000000000"
+        number: "00300111982585"
       };
 
       const lockCard = document.getElementById("lockCard");
@@ -319,11 +321,15 @@
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       }
 
-      function showLock(cfgMonth, payment) {
+      function showLock(cfgMonth, payment, fee) {
         const pay = payment || PAYMENT_FALLBACK;
+        const rawFee = (fee !== undefined && fee !== null && fee !== "") ? Number(fee) : DEFAULT_FEE;
+        const formattedFee = Number.isFinite(rawFee) ? `PKR ${rawFee.toLocaleString()}` : `PKR ${DEFAULT_FEE.toLocaleString()}`;
+
         document.getElementById("payBank").textContent = pay.bank || PAYMENT_FALLBACK.bank;
         document.getElementById("payTitle").textContent = pay.title || PAYMENT_FALLBACK.title;
         document.getElementById("payNumber").textContent = pay.number || PAYMENT_FALLBACK.number;
+        document.getElementById("payFee").textContent = formattedFee;
         document.getElementById("payMonth").textContent = cfgMonth || currentMonthKey();
 
         localStorage.removeItem("duaAutosLoggedIn");
@@ -350,12 +356,12 @@
           const isLocked = cfg.locked === true || isPastDue;
 
           if (isLocked) {
-            showLock(monthKey, cfg.payment || PAYMENT_FALLBACK);
+            showLock(monthKey, cfg.payment || PAYMENT_FALLBACK, cfg.fee);
             return;
           }
           showLogin();
         } catch (err) {
-          showLock(monthKey, PAYMENT_FALLBACK);
+          showLock(monthKey, PAYMENT_FALLBACK, DEFAULT_FEE);
         }
       }
 

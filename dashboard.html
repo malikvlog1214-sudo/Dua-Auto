@@ -158,7 +158,7 @@
           <button type="button" id="printPageBtn" class="btn">Print</button>
           <button type="button" id="exportJsonBtn" class="btn">Export</button>
           <label for="importJsonInput" class="btn" style="cursor:pointer;">Import</label>
-          <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" />
+          <input type="file" id="importJsonInput" accept=".csv,.json,text/csv,application/json" style="display:none;" />
           <button type="button" id="logoutBtn" class="btn btn-danger">Logout</button>
         </div>
       </div>
@@ -603,6 +603,82 @@
         return pushCloud(d);
       }
 
+      function csvCell(v) {
+        const s = String(v ?? "").replace(/"/g, '""');
+        return /[",\n\r]/.test(s) ? `"${s}"` : s;
+      }
+
+      function buildExportCsv(data) {
+        const lines = [];
+        lines.push(["Section", "Code/Cat", "Name/Item", "Phone/Serial", "CNIC/Month", "Total/Qty", "Received/Price", "Baqaya/Value", "Due Date", "Next Due"].map(csvCell).join(","));
+
+        (data.customers || []).forEach((c) => {
+          const t = Number(c.total) || 0;
+          const r = Math.min(t, Number(c.received) || 0);
+          const b = Math.max(0, t - r);
+          lines.push([
+            "Customer", c.code, c.name, c.phone, c.cnic,
+            t, r, b, c.dueDate || "", c.nextDueDate || ""
+          ].map(csvCell).join(","));
+        });
+
+        (data.stock || []).forEach((s) => {
+          const qty = Number(s.qty) || 0;
+          const up = Number(s.unitPrice) || 0;
+          lines.push([
+            "Stock", s.category, s.name, s.serial || "", s.month || "",
+            qty, up, qty * up, "", ""
+          ].map(csvCell).join(","));
+        });
+
+        return "\uFEFF" + lines.join("\r\n");
+      }
+
+      function parseCsvBackup(text) {
+        const clean = text.replace(/^\uFEFF/, "").trim();
+        const rows = [];
+        let row = [], cur = "", inQuotes = false;
+
+        for (let i = 0; i < clean.length; i++) {
+          const ch = clean[i], next = clean[i + 1];
+          if (ch === '"' && inQuotes && next === '"') { cur += '"'; i++; continue; }
+          if (ch === '"') { inQuotes = !inQuotes; continue; }
+          if (ch === "," && !inQuotes) { row.push(cur); cur = ""; continue; }
+          if ((ch === "\n" || ch === "\r") && !inQuotes) {
+            if (ch === "\r" && next === "\n") i++;
+            row.push(cur);
+            if (row.some((x) => x.trim() !== "")) rows.push(row);
+            row = []; cur = ""; continue;
+          }
+          cur += ch;
+        }
+        if (cur.length || row.length) { row.push(cur); rows.push(row); }
+
+        const data = loadLocal();
+        const customers = [], stock = [];
+        rows.slice(1).forEach((r) => {
+          const type = (r[0] || "").trim();
+          if (type === "Customer") {
+            const total = Number(r[5]) || 0;
+            const received = Number(r[6]) || 0;
+            customers.push({
+              code: r[1] || "", name: r[2] || "", phone: r[3] || "", cnic: r[4] || "",
+              category: "Installment Plan", stockItemName: "", months: 12,
+              total, received, dueDate: r[8] || todayIso, nextDueDate: r[9] || addMonthsIso(todayIso, 1),
+              monthKey: (r[8] || currentMonth).slice(0, 7),
+              w1Name: "", w1Phone: "", w1Cnic: "", w2Name: "", w2Phone: "", w2Cnic: "",
+              ledger: received > 0 ? [{ date: r[8] || todayIso, note: "Imported CSV", amount: received }] : []
+            });
+          } else if (type === "Stock") {
+            stock.push({
+              category: r[1] || "Uncategorized", name: r[2] || "", serial: r[3] || "",
+              month: r[4] || currentMonth, qty: Number(r[5]) || 0, unitPrice: Number(r[6]) || 0
+            });
+          }
+        });
+        return normalizePayload({ ...data, customers, stock });
+      }
+
       function syncUi(settings, customers, stock) {
         const base = settings.categories.length ? settings.categories : DEFAULT_CATEGORIES;
         const extra = [];
@@ -950,10 +1026,11 @@
       document.getElementById("syncNowBtn").addEventListener("click", () => pullCloud(true));
 
       document.getElementById("exportJsonBtn").addEventListener("click", () => {
-        const blob = new Blob([JSON.stringify(loadLocal(), null, 2)], { type: "application/json" });
+        const csv = buildExportCsv(loadLocal());
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = `dua-autos-backup-${todayIso}.json`;
+        a.download = `Dua-Autos-Report-${todayIso}.csv`;
         a.click();
         URL.revokeObjectURL(a.href);
       });
@@ -962,7 +1039,10 @@
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         try {
-          const parsed = normalizePayload(JSON.parse(await file.text()));
+          const text = await file.text();
+          const parsed = file.name.toLowerCase().endsWith(".csv")
+            ? parseCsvBackup(text)
+            : normalizePayload(JSON.parse(text));
           await saveAll(parsed);
           renderAll();
         } catch (err) {

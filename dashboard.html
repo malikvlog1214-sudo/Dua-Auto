@@ -9,7 +9,7 @@
     .tabs-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
     .tab-btn { border: 1px solid #cce3dc; background: #fff; color: #0f766e; padding: 9px 16px; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer; }
     .tab-btn.active { background: #0f766e; color: #fff; border-color: #0f766e; }
-    .stats-grid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 18px; }
     .section-label { font-size: 13px; font-weight: 700; color: #0f766e; margin: 14px 0 8px; }
     .form-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: end; }
     .form-grid-3 input, .form-grid-3 select { width: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 13px; background: #f8fafc; color: #0f172a; }
@@ -153,104 +153,4 @@
             <input id="stockCustomCategory" class="custom-cat-input" type="text" placeholder="+ Custom Category (khud likhein)" />
           </div>
           <div><label for="stockName">Item / Model Name</label><input id="stockName" type="text" placeholder="Honda 70 / Fridge / Rickshaw" required /></div>
-          <div><label for="stockSerial">Engine / Chassis / Serial</label><input id="stockSerial" type="text" /></div>
-          <div><label for="stockQty">Quantity</label><input id="stockQty" type="number" min="0" value="1" required /></div>
-          <div><label for="stockPrice">Unit Price</label><input id="stockPrice" type="number" min="0" value="0" required /></div>
-          <div><label for="stockMonth">Stock Month</label><input id="stockMonth" type="month" required /></div>
-          <div><button type="submit" class="btn-primary">Add to Stock</button></div>
-        </form>
-      </div>
-      <div class="panel">
-        <div class="panel-head-row">
-          <h2 style="margin:0;">Current Stock (Auto Minus on Customer Sale)</h2>
-          <select id="stockCatFilter" class="filter-select" aria-label="Filter Stock by Category">
-            <option value="ALL">All Categories</option>
-          </select>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Category</th><th>Item</th><th>Serial</th><th>Qty</th><th>Unit Price</th><th>Stock Value</th><th class="no-print">Action</th></tr>
-            </thead>
-            <tbody id="stockBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section id="tabSummary" style="display:none;">
-      <div class="panel">
-        <h2>Category-wise Overall Summary</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Category</th><th>Customers</th><th>Stock Units</th><th>Stock Value</th><th>Customer Total</th><th>Baqaya</th></tr>
-            </thead>
-            <tbody id="categorySummaryBody"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="panel">
-        <h2>Monthly Payment &amp; Stock Summary</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Month</th><th>Customers</th><th>Monthly Total</th><th>Monthly Received</th><th>Monthly Baqaya</th><th>Stock Value</th></tr>
-            </thead>
-            <tbody id="monthlyBody"></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="panel">
-        <h2>Customer Summary (Cleared vs Active vs Overdue)</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Code</th><th>Customer</th><th>Category</th><th>Total</th><th>Received</th><th>Baqaya</th><th>Ledger Entries</th></tr>
-            </thead>
-            <tbody id="customerSummaryBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section id="tabSettings" style="display:none;">
-      <div class="panel">
-        <h2>Portal &amp; Showroom Settings</h2>
-        <form id="settingsForm" class="form-grid-3">
-          <div><label for="setShopName">Showroom Name</label><input id="setShopName" type="text" required /></div>
-          <div><label for="setPhone">Contact Number</label><input id="setPhone" type="text" required /></div>
-          <div><label for="setCurrency">Currency Label</label><input id="setCurrency" type="text" required /></div>
-          <div><label for="setGraceDays">Overdue Grace Days</label><input id="setGraceDays" type="number" min="0" value="0" required /></div>
-          <div><label for="setCategories">Categories (comma separated)</label><input id="setCategories" type="text" required /></div>
-          <div><button type="submit" class="btn-primary">Save Settings</button></div>
-        </form>
-      </div>
-    </section>
-  </main>
-
-  <div class="modal-backdrop" id="detailModal" aria-hidden="true">
-    <div class="modal-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3 id="modalTitle">Customer Details, Guarantors &amp; Ledger</h3>
-        <div class="no-print">
-          <button type="button" id="modalPrintBtn" class="btn-sec">Print Slip</button>
-          <button type="button" id="modalWaBtn" class="btn-wa">WhatsApp</button>
-          <button type="button" id="closeModalBtn" class="btn-sm">Close</button>
-        </div>
-      </div>
-      <div class="detail-grid" id="modalGrid"></div>
-      <div class="ledger-box">
-        <table>
-          <thead><tr><th>Date</th><th>Note</th><th>Amount</th></tr></thead>
-          <tbody id="modalLedgerBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    (function () {
-      const STORAGE_KEY = "dua_autos_portal_v3";
-      const DEFAULT_CATEGORIES = [
-        "Honda 70 Bike",
+          <div><label

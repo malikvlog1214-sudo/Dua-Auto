@@ -48,6 +48,53 @@
       box-shadow: var(--shadow);
     }
 
+    /* Lock Card */
+    .lock-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .lock-head {
+      background: linear-gradient(155deg, var(--navy) 0%, var(--navy-2) 100%);
+      color: #fff;
+      padding: 24px 26px;
+    }
+    .lock-head h2 { margin: 0 0 6px; font-size: 22px; }
+    .lock-head h2 span { color: var(--gold-light); }
+    .lock-head p { margin: 0; font-size: 13px; color: #cbd5e1; }
+    .lock-body { padding: 26px; }
+    .payment-box {
+      background: var(--gold-soft);
+      border: 1px solid #ecd78e;
+      border-radius: 14px;
+      padding: 16px;
+      margin: 16px 0;
+    }
+    .payment-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 0;
+      border-bottom: 1px dashed rgba(15, 35, 66, 0.15);
+      font-size: 13.5px;
+    }
+    .payment-row:last-child { border-bottom: 0; }
+    .payment-row span { color: var(--muted); font-weight: 600; }
+    .payment-row strong { color: var(--navy); text-align: right; word-break: break-word; }
+    .lock-note {
+      font-size: 12.5px;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px;
+      line-height: 1.5;
+    }
+
     /* Left Executive Brand Panel */
     .brand-panel {
       background: linear-gradient(155deg, var(--navy) 0%, var(--navy-2) 68%, #132c52 100%);
@@ -171,7 +218,30 @@
   </style>
 </head>
 <body>
-  <div class="login-card">
+  <!-- LOCK SCREEN -->
+  <section class="lock-card" id="lockCard" style="display:none;">
+    <div class="lock-head">
+      <h2>DUA <span>AUTOS</span> — Portal Locked</h2>
+      <p>Monthly subscription ki date guzar chuki hai ya portal lock hai.</p>
+    </div>
+    <div class="lock-body">
+      <p style="margin:0; font-size:14px; line-height:1.55;">
+        Portal dobara active karne ke liye neeche diye gaye account mein monthly fee transfer karein:
+      </p>
+      <div class="payment-box">
+        <div class="payment-row"><span>Bank / Wallet</span><strong id="payBank">YOUR_BANK_NAME</strong></div>
+        <div class="payment-row"><span>Account Title</span><strong id="payTitle">YOUR_ACCOUNT_TITLE</strong></div>
+        <div class="payment-row"><span>Account Number</span><strong id="payNumber">YOUR_ACCOUNT_NUMBER</strong></div>
+        <div class="payment-row"><span>Due Month</span><strong id="payMonth">-</strong></div>
+      </div>
+      <div class="lock-note">
+        Payment ke baad screenshot bhejein. Unlock sirf admin control (`status.json`) se hoga; password reset ya self-unlock disabled hai.
+      </div>
+    </div>
+  </section>
+
+  <!-- LOGIN SCREEN -->
+  <div class="login-card" id="loginCard" style="display:none;">
     <section class="brand-panel">
       <div class="brand-top">
         <div class="brand-head">
@@ -240,10 +310,68 @@
       const ADMIN_USER = "duaauto";
       const ADMIN_PASS = "Dua@1214";
 
+      // Apne control host/repo par rakhi hui status.json ka URL
+      const STATUS_URL = "https://YOUR-CONTROL-HOST/dua-autos-status.json";
+      const DEFAULT_LOCK_DAY = 5;
+
+      // Fallback payment details (agar status.json mein na hon)
+      const PAYMENT_FALLBACK = {
+        bank: "Jazzcash",
+        title: "M Danish",
+        number: "000000000"
+      };
+
+      const lockCard = document.getElementById("lockCard");
+      const loginCard = document.getElementById("loginCard");
       const toggleBtn = document.getElementById("togglePwdBtn");
       const pwdInput = document.getElementById("password");
       const form = document.getElementById("loginForm");
       const errorBox = document.getElementById("loginError");
+
+      function currentMonthKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      }
+
+      function showLock(cfgMonth, payment) {
+        document.getElementById("payBank").textContent = payment.bank || PAYMENT_FALLBACK.bank;
+        document.getElementById("payTitle").textContent = payment.title || PAYMENT_FALLBACK.title;
+        document.getElementById("payNumber").textContent = payment.number || PAYMENT_FALLBACK.number;
+        document.getElementById("payMonth").textContent = cfgMonth || currentMonthKey();
+
+        localStorage.removeItem("duaAutosLoggedIn");
+        localStorage.removeItem("duaAutosUser");
+        loginCard.style.display = "none";
+        lockCard.style.display = "block";
+      }
+
+      function showLogin() {
+        lockCard.style.display = "none";
+        loginCard.style.display = "grid";
+      }
+
+      async function checkSubscriptionLock() {
+        const monthKey = currentMonthKey();
+        try {
+          const res = await fetch(`${STATUS_URL}?t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) throw new Error("Status fetch failed");
+          const cfg = await res.json();
+
+          const lockDay = Number(cfg.lockDay || DEFAULT_LOCK_DAY);
+          const nowDay = new Date().getDate();
+          const isPastDue = nowDay > lockDay && cfg.paidFor !== monthKey;
+          const isLocked = cfg.locked === true || isPastDue;
+
+          if (isLocked) {
+            showLock(monthKey, cfg.payment || PAYMENT_FALLBACK);
+            return;
+          }
+          showLogin();
+        } catch (err) {
+          // Fail-closed: status verify na ho to login block rakhein
+          showLock(monthKey, PAYMENT_FALLBACK);
+        }
+      }
 
       toggleBtn.addEventListener("click", function () {
         const isHidden = pwdInput.type === "password";
@@ -268,10 +396,12 @@
           localStorage.setItem("duaAutosUser", user);
           window.location.replace("dashboard.html");
         } else {
-          errorBox.textContent = "Invalid username ya password. Dobara try karein.";
+          errorBox.textContent = "Invalid username ya password. Try Again.";
           errorBox.classList.add("show");
         }
       });
+
+      checkSubscriptionLock();
     })();
   </script>
 </body>

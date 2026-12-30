@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Al - Makkah Showroom </title>
+  <title>Dua Auto — Executive Showroom Suite</title>
   <style>
     :root {
       --bg: #eef2f6;
@@ -148,7 +148,7 @@
         <div class="brand-left">
           <div class="brand-badge">DA</div>
           <div>
-            <h1 id="shopTitle">Al - Makkah Showroom</h1>
+            <h1 id="shopTitle">Dua Auto — Executive Showroom Suite</h1>
             <p id="shopSubtitle">Raiwind Showroom Portal • Contact: 0325-0000000</p>
           </div>
         </div>
@@ -184,7 +184,13 @@
       <div class="kpi"><span>Received Payment</span><strong id="sumReceived">0</strong></div>
       <div class="kpi danger"><span>Baqaya Payment</span><strong id="sumBaqaya">0</strong></div>
       <div class="kpi"><span>Monthly Target</span><strong id="mTotal">0</strong></div>
-      <div class="kpi"><span>Monthly Received</span><strong id="mReceived">0</strong></div>
+      <div class="kpi">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span>Monthly Received</span>
+          <button type="button" id="resetMonthRecvBtn" class="btn btn-sm btn-danger no-print" style="padding:2px 7px; font-size:11px;">Reset</button>
+        </div>
+        <strong id="mReceived">0</strong>
+      </div>
       <div class="kpi danger"><span>Monthly Baqaya</span><strong id="mBaqaya">0</strong></div>
     </section>
 
@@ -323,7 +329,7 @@
         <div class="card-head"><h2>Monthly Summary</h2></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Month</th><th>Customers</th><th>Monthly Target</th><th>Monthly Received</th><th>Monthly Baqaya</th><th>Stock Value</th></tr></thead>
+            <thead><tr><th>Month</th><th>Customers</th><th>Monthly Target</th><th>Monthly Received</th><th>Monthly Baqaya</th><th>Stock Value</th><th class="no-print">Action</th></tr></thead>
             <tbody id="monthlyBody"></tbody>
           </table>
         </div>
@@ -391,8 +397,8 @@
 
       function forceLockRedirect() {
         try {
-          localStorage.removeItem("Al Makkah ShowroomLoggedIn");
-          localStorage.removeItem("Al Makkah ShowroomUser");
+          localStorage.removeItem("duaAutosLoggedIn");
+          localStorage.removeItem("duaAutosUser");
         } catch (e) {}
         window.location.replace("index.html");
       }
@@ -517,7 +523,7 @@
         const t = Number(c.total) || 0;
         const r = Math.min(t, Number(c.received) || 0);
         const b = Math.max(0, t - r);
-        const msg = `Assalam-o-Alaikum ${c.name} (${c.code}),\nDua Autos installment update:\nCategory: ${c.category || "-"}\nTotal: ${cur} ${t.toLocaleString()}\nReceived: ${cur} ${r.toLocaleString()}\nBaqaya: ${cur} ${b.toLocaleString()}\nNext Due: ${c.nextDueDate || c.dueDate || "-"}`;
+        const msg = `Assalam-o-Alaikum ${c.name} (${c.code}),\nDua Auto installment update:\nCategory: ${c.category || "-"}\nTotal: ${cur} ${t.toLocaleString()}\nReceived: ${cur} ${r.toLocaleString()}\nBaqaya: ${cur} ${b.toLocaleString()}\nNext Due: ${c.nextDueDate || c.dueDate || "-"}`;
         const wp = formatWaPhone(c.phone);
         return wp ? `https://wa.me/${wp}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
       }
@@ -532,7 +538,7 @@
           stock: Array.isArray(obj.stock) ? obj.stock : [],
           monthlyReceived: obj.monthlyReceived && typeof obj.monthlyReceived === "object" ? obj.monthlyReceived : {},
           settings: Object.assign(
-            { shopName: "DUA AUTOS — Executive Showroom Suite", phone: "0325-0000000", currency: "PKR", graceDays: 0 },
+            { shopName: "Dua Auto — Executive Showroom Suite", phone: "0325-0000000", currency: "PKR", graceDays: 0 },
             obj.settings && typeof obj.settings === "object" ? obj.settings : {},
             { categories: cleanCats.length ? cleanCats : DEFAULT_CATEGORIES.slice() }
           )
@@ -578,7 +584,7 @@
           const remoteRaw = await res.json();
           const local = loadLocal();
           if (!remoteRaw) {
-            if (local.customers.length || local.stock.length) {
+            if (local.customers.length || local.stock.length || Object.keys(local.monthlyReceived).length) {
               local.updatedAt = local.updatedAt || Date.now();
               saveLocal(local);
               await pushCloud(local);
@@ -836,8 +842,17 @@
 
         document.getElementById("monthlyBody").innerHTML = Object.keys(monthMap).sort().reverse().map((mk) => {
           const v = monthMap[mk];
-          return `<tr><td><strong>${esc(mk)}</strong></td><td>${v.customers}</td><td>${v.target.toLocaleString()}</td><td>${v.received.toLocaleString()}</td><td>${Math.max(0, v.target - v.received).toLocaleString()}</td><td>${v.stockValue.toLocaleString()}</td></tr>`;
-        }).join("") || '<tr><td colspan="6" style="text-align:center; color:#64748b;">No data.</td></tr>';
+          const hasRecv = (Number(monthlyReceived[mk]) || 0) > 0;
+          return `<tr>
+            <td><strong>${esc(mk)}</strong></td>
+            <td>${v.customers}</td>
+            <td>${v.target.toLocaleString()}</td>
+            <td>${v.received.toLocaleString()}</td>
+            <td>${Math.max(0, v.target - v.received).toLocaleString()}</td>
+            <td>${v.stockValue.toLocaleString()}</td>
+            <td class="no-print">${hasRecv ? `<button type="button" class="btn btn-sm btn-danger" data-mclear="${esc(mk)}">Clear</button>` : "-"}</td>
+          </tr>`;
+        }).join("") || '<tr><td colspan="7" style="text-align:center; color:#64748b;">No data.</td></tr>';
 
         document.getElementById("customerSummaryBody").innerHTML = customers.map((c) => {
           const t = Number(c.total) || 0;
@@ -865,6 +880,32 @@
         document.getElementById("modalLedgerBody").innerHTML = rows.map((x) => `<tr><td>${esc(x.date)}</td><td>${esc(x.note)}</td><td>${(Number(x.amount) || 0).toLocaleString()}</td></tr>`).join("");
         document.getElementById("detailModal").classList.add("open");
       }
+
+      document.getElementById("resetMonthRecvBtn").addEventListener("click", async function () {
+        const data = loadLocal();
+        const curAmt = Number(data.monthlyReceived[currentMonth]) || 0;
+        if (!curAmt) {
+          alert(`${currentMonth} ka Monthly Received pehle hi 0 hai.`);
+          return;
+        }
+        if (!confirm(`${currentMonth} ka Monthly Received (${curAmt.toLocaleString()}) reset karna hai?`)) return;
+        delete data.monthlyReceived[currentMonth];
+        await saveAll(data);
+        renderAll();
+      });
+
+      document.getElementById("monthlyBody").addEventListener("click", async function (e) {
+        const btn = e.target.closest("button[data-mclear]");
+        if (!btn) return;
+        const mk = btn.dataset.mclear;
+        const data = loadLocal();
+        const amt = Number(data.monthlyReceived[mk]) || 0;
+        if (!amt) return;
+        if (!confirm(`${mk} ka Monthly Received (${amt.toLocaleString()}) clear karna hai?`)) return;
+        delete data.monthlyReceived[mk];
+        await saveAll(data);
+        renderAll();
+      });
 
       document.getElementById("customerForm").addEventListener("submit", async function (e) {
         e.preventDefault();
@@ -983,7 +1024,7 @@
         const data = loadLocal();
         const cats = document.getElementById("setCategories").value.split(",").map((x) => x.trim()).filter(Boolean);
         data.settings = {
-          shopName: document.getElementById("setShopName").value.trim() || "DUA AUTOS — Executive Showroom Suite",
+          shopName: document.getElementById("setShopName").value.trim() || "Dua Auto — Executive Showroom Suite",
           phone: document.getElementById("setPhone").value.trim() || "0325-0000000",
           currency: document.getElementById("setCurrency").value.trim() || "PKR",
           graceDays: Math.max(0, Number(document.getElementById("setGraceDays").value) || 0),
@@ -1030,7 +1071,7 @@
         const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = `Dua-Autos-Report-${todayIso}.csv`;
+        a.download = `Dua-Auto-Report-${todayIso}.csv`;
         a.click();
         URL.revokeObjectURL(a.href);
       });
